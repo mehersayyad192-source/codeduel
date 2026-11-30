@@ -1,4 +1,4 @@
-package com.codeduel.question;
+ package com.codeduel.question;
 
 import jakarta.persistence.*;
 
@@ -46,8 +46,8 @@ public class Question {
     }
 
     public Question(int sortOrder, String topic, Level level, String text,
-            List<String> options, int correctOption,
-            String explanation, int timeLimitSec) {
+                    List<String> options, int correctOption,
+                    String explanation, int timeLimitSec) {
         this.sortOrder = sortOrder;
         this.topic = topic;
         this.level = level;
@@ -58,39 +58,13 @@ public class Question {
         this.timeLimitSec = timeLimitSec;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public int getSortOrder() {
-        return sortOrder;
-    }
-
-    public String getTopic() {
-        return topic;
-    }
-
-    public Level getLevel() {
-        return level;
-    }
-
-    public String getText() {
-        return text;
-    }
-
-    public List<String> getOptions() {
-        return options;
-    }
-
-    public int getCorrectOption() {
-        return correctOption;
-    }
-
-    public String getExplanation() {
-        return explanation;
-    }
-
-    public int getTimeLimitSec() {
-        return timeLimitSec;
-    }
+    public Long getId() { return id; }
+    public int getSortOrder() { return sortOrder; }
+    public String getTopic() { return topic; }
+    public Level getLevel() { return level; }
+    public String getText() { return text; }
+    public List<String> getOptions() { return options; }
+    public int getCorrectOption() { return correctOption; }
+    public String getExplanation() { return explanation; }
+    public int getTimeLimitSec() { return timeLimitSec; }
 }

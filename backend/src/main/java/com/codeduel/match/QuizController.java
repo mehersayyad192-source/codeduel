@@ -1,5 +1,4 @@
-
-package com.codeduel.match;
+ package com.codeduel.match;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -40,6 +39,12 @@ public class QuizController {
         boolean finished = quizService.submitAnswer(
                 code, request.playerName().trim(), request.position(), request.selectedOption());
         return new SubmitAnswerResponse(finished);
+    }
+
+    @GetMapping("/progress")
+    public QuizService.ProgressResponse getProgress(@PathVariable String code,
+            @RequestParam("player") String player) {
+        return quizService.getProgress(code, player.trim());
     }
 
     @GetMapping("/review")

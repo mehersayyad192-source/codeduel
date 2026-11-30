@@ -1,5 +1,4 @@
-
-package com.codeduel.room;
+ package com.codeduel.room;
 
 import jakarta.persistence.*;
 
@@ -53,41 +52,15 @@ public class Room {
         players.add(name);
     }
 
-    public UUID getId() {
-        return id;
-    }
-
-    public String getCode() {
-        return code;
-    }
-
-    public RoomStatus getStatus() {
-        return status;
-    }
-
-    public void setStatus(RoomStatus status) {
-        this.status = status;
-    }
-
-    public int getMaxPlayers() {
-        return maxPlayers;
-    }
-
-    public List<String> getPlayers() {
-        return players;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public Instant getStartedAt() {
-        return startedAt;
-    }
-
-    public void setStartedAt(Instant startedAt) {
-        this.startedAt = startedAt;
-    }
+    public UUID getId() { return id; }
+    public String getCode() { return code; }
+    public RoomStatus getStatus() { return status; }
+    public void setStatus(RoomStatus status) { this.status = status; }
+    public int getMaxPlayers() { return maxPlayers; }
+    public List<String> getPlayers() { return players; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getStartedAt() { return startedAt; }
+    public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
 }
 // package com.codeduel.room;
 

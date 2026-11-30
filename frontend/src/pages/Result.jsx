@@ -1,7 +1,7 @@
  import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getReview } from "../api/rooms";
-import { getName } from "../api/session";
+import { getName, getCurrentLevel, unlockNext } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
 
 function verdictClass(r) {
@@ -10,7 +10,7 @@ function verdictClass(r) {
 }
 
 function verdictText(r) {
-  if (r.margin === 0) return "Tie! Dono ka score same hai";
+  if (r.margin === 0) return "Tie! Both scores are the same";
   return r.youWon
     ? `You were ahead by ${r.margin} point${r.margin > 1 ? "s" : ""}`
     : `So close! You lost by ${r.margin} point${r.margin > 1 ? "s" : ""}`;
@@ -35,7 +35,7 @@ export default function Result() {
   const [error, setError] = useState("");
   const [persona, setPersona] = useState("female");
 
-  // Doosra player khatam na kare to 409 aata hai, tab tak har 2 second mein retry
+  // Retry every 2 seconds while the other player is still playing (409)
   useEffect(() => {
     if (!name) return;
     let cancelled = false;
@@ -62,11 +62,18 @@ export default function Result() {
     };
   }, [code, name]);
 
+  // Unlock the next level once the review is loaded and the player won
+  useEffect(() => {
+    if (data?.result?.youWon) {
+      unlockNext(getCurrentLevel());
+    }
+  }, [data]);
+
   if (!name) {
     return (
       <div className="page">
         <div className="card">
-          <p className="error">Tumhara naam nahi mila. Home se naya room join karo.</p>
+          <p className="error">Your name was not found. Join a room from Home.</p>
           <button className="btn" onClick={() => navigate("/")}>Home</button>
         </div>
       </div>
@@ -88,8 +95,8 @@ export default function Result() {
     return (
       <div className="page">
         <div className="card">
-          <h1 className="title">Result aa raha hai</h1>
-          <p className="subtitle">Doosre player ka wait karo...</p>
+          <h1 className="title">Getting result</h1>
+          <p className="subtitle">Waiting for the other player...</p>
         </div>
       </div>
     );
@@ -120,7 +127,7 @@ export default function Result() {
             <option value="male">Male</option>
             <option value="neutral">Neutral</option>
           </select>
-          <button className="btn btn-ghost" onClick={playVoice}>Voice mein suno</button>
+          <button className="btn btn-ghost" onClick={playVoice}>Play voice</button>
         </div>
 
         <h3 className="section-title">Question review</h3>
@@ -149,7 +156,7 @@ export default function Result() {
           </div>
         ))}
 
-        <button className="btn" onClick={() => navigate("/")}>New match</button>
+        <button className="btn" onClick={() => navigate("/levels")}>Back to levels</button>
       </div>
     </div>
   );

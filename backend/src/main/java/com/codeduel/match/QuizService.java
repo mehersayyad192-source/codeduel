@@ -1,6 +1,5 @@
-package com.codeduel.match;
+ package com.codeduel.match;
 
-// import com.codeduel.question.Level;
 import com.codeduel.question.Question;
 import com.codeduel.question.QuestionRepository;
 import com.codeduel.room.Room;
@@ -14,6 +13,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -52,6 +52,16 @@ public class QuizService {
     }
 
     public record ReviewResponse(ResultView result, List<QuestionReview> questions) {
+    }
+
+    // ---------- Live progress (rival ka status) ----------
+
+    public record RivalProgress(String rivalName, int rivalAnswered, int totalQuestions,
+            Integer lastPosition, Boolean lastCorrect, boolean rivalFinished) {
+    }
+
+    public record ProgressResponse(String status, int youAnswered, int totalQuestions,
+            RivalProgress rival) {
     }
 
     // ---------- Questions (bina correct answer ke) ----------
@@ -135,6 +145,50 @@ public class QuizService {
         double timeLeftRatio = (limitMs - clamped) / (double) limitMs;
         double speedFactor = 1 + 0.5 * timeLeftRatio;
         return (int) Math.round(BASE_POINTS * question.getLevel().multiplier() * speedFactor);
+    }
+
+    // ---------- Live progress: rival ka status (bina correct answer ke) ----------
+
+    @Transactional(readOnly = true)
+    public ProgressResponse getProgress(String code, String me) {
+        Room room = roomService.findOrThrow(code);
+
+        if (!room.getPlayers().contains(me)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tum is room ke player nahi ho");
+        }
+
+        String rivalName = room.getPlayers().stream()
+                .filter(p -> !p.equals(me))
+                .findFirst()
+                .orElse(null);
+
+        int total = (int) questionRepository.count();
+        List<Answer> all = answerRepository.findByRoom(room);
+
+        int youAnswered = (int) all.stream()
+                .filter(a -> a.getPlayerName().equals(me))
+                .count();
+
+        RivalProgress rival = null;
+        if (rivalName != null) {
+            List<Answer> rivalAnswers = all.stream()
+                    .filter(a -> a.getPlayerName().equals(rivalName))
+                    .toList();
+
+            Answer last = rivalAnswers.stream()
+                    .max(Comparator.comparingInt(Answer::getPosition))
+                    .orElse(null);
+
+            rival = new RivalProgress(
+                    rivalName,
+                    rivalAnswers.size(),
+                    total,
+                    last == null ? null : last.getPosition(),
+                    last == null ? null : last.isCorrect(),
+                    rivalAnswers.size() >= total);
+        }
+
+        return new ProgressResponse(room.getStatus().name(), youAnswered, total, rival);
     }
 
     // ---------- Review (sirf FINISHED par) ----------

@@ -1,13 +1,25 @@
- import { Routes, Route } from "react-router-dom";
+ import { Routes, Route, Navigate } from "react-router-dom";
+import Login from "./pages/Login";
+import Levels from "./pages/Levels";
+import Dashboard from "./pages/Dashboard";
 import Home from "./pages/Home";
 import Lobby from "./pages/Lobby";
 import Play from "./pages/Play";
 import Result from "./pages/Result";
+import { getProfile } from "./api/session";
+
+// Pages that need a logged-in profile
+function RequireLogin({ children }) {
+  return getProfile() ? children : <Navigate to="/" replace />;
+}
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Login />} />
+      <Route path="/dashboard" element={<RequireLogin><Dashboard /></RequireLogin>} />
+      <Route path="/levels" element={<RequireLogin><Levels /></RequireLogin>} />
+      <Route path="/create" element={<RequireLogin><Home /></RequireLogin>} />
       <Route path="/room/:code" element={<Lobby />} />
       <Route path="/room/:code/play" element={<Play />} />
       <Route path="/room/:code/result" element={<Result />} />

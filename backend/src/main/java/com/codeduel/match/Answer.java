@@ -1,4 +1,4 @@
-package com.codeduel.match;
+ package com.codeduel.match;
 
 import com.codeduel.room.Room;
 import jakarta.persistence.*;
@@ -7,7 +7,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "answers", uniqueConstraints = @UniqueConstraint(columnNames = { "room_id", "player_name", "position" }))
+@Table(name = "answers",
+       uniqueConstraints = @UniqueConstraint(columnNames = {"room_id", "player_name", "position"}))
 public class Answer {
 
     @Id
@@ -44,7 +45,7 @@ public class Answer {
     }
 
     public Answer(Room room, String playerName, int position, Integer selectedOption,
-            boolean correct, int points, Instant answeredAt, boolean timedOut) {
+                  boolean correct, int points, Instant answeredAt, boolean timedOut) {
         this.room = room;
         this.playerName = playerName;
         this.position = position;
@@ -55,31 +56,11 @@ public class Answer {
         this.timedOut = timedOut;
     }
 
-    public String getPlayerName() {
-        return playerName;
-    }
-
-    public int getPosition() {
-        return position;
-    }
-
-    public Integer getSelectedOption() {
-        return selectedOption;
-    }
-
-    public boolean isCorrect() {
-        return correct;
-    }
-
-    public int getPoints() {
-        return points;
-    }
-
-    public Instant getAnsweredAt() {
-        return answeredAt;
-    }
-
-    public boolean isTimedOut() {
-        return timedOut;
-    }
+    public String getPlayerName() { return playerName; }
+    public int getPosition() { return position; }
+    public Integer getSelectedOption() { return selectedOption; }
+    public boolean isCorrect() { return correct; }
+    public int getPoints() { return points; }
+    public Instant getAnsweredAt() { return answeredAt; }
+    public boolean isTimedOut() { return timedOut; }
 }

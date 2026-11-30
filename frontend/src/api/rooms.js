@@ -43,3 +43,5 @@ export const submitAnswer = (code, playerName, position, selectedOption) =>
 
 export const getReview = (code, player) =>
   http("GET", `${BASE}/${code}/review?player=${encodeURIComponent(player)}`);
+export const getProgress = (code, player) =>
+  http("GET", `${BASE}/${code}/progress?player=${encodeURIComponent(player)}`);
