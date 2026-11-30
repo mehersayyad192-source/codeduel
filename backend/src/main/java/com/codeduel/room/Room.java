@@ -61,6 +61,18 @@ public class Room {
     public Instant getCreatedAt() { return createdAt; }
     public Instant getStartedAt() { return startedAt; }
     public void setStartedAt(Instant startedAt) { this.startedAt = startedAt; }
+        @Column(nullable = false)
+    private int level = 1;
+
+    @Column(nullable = false)
+    private boolean winnerRecorded = false;
+
+    public int getLevel() { return level; }
+    public void setLevel(int level) { this.level = level; }
+
+    public boolean isWinnerRecorded() { return winnerRecorded; }
+    public void setWinnerRecorded(boolean winnerRecorded) { this.winnerRecorded = winnerRecorded; }
+ 
 }
 // package com.codeduel.room;
 

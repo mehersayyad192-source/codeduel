@@ -1201,3 +1201,70 @@ body::after {
   font-size: 0.85rem;
   line-height: 1.5;
 }
+/* ---------- Levels page rows (lv-*) ---------- */
+.lv-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+}
+.lv-row:hover:not(:disabled) {
+  transform: translateX(8px);
+  border-color: var(--accent);
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.3);
+}
+.lv-row:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.lv-row.selected {
+  border-color: var(--accent2);
+  box-shadow: 0 0 22px rgba(34, 211, 238, 0.35);
+}
+
+.lv-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.lv-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+}
+.lv-info b {
+  color: var(--text);
+  font-size: 1rem;
+}
+.lv-info small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.lv-status {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lv-row.done .lv-status { color: var(--success); }
+.lv-row.current .lv-status { color: var(--accent2); }

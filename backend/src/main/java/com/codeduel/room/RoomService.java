@@ -1,4 +1,4 @@
-package com.codeduel.room;
+ package com.codeduel.room;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,7 +11,7 @@ import java.time.Instant;
 @Service
 public class RoomService {
 
-    // O, 0, I, 1 jaise confusing characters hata diye hain
+    // O, 0, I, 1 are left out so codes are easy to read
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final int CODE_LENGTH = 6;
     private static final int MAX_PLAYERS = 2;
@@ -23,10 +23,12 @@ public class RoomService {
         this.roomRepository = roomRepository;
     }
 
+    // Creates a room for one level. Host is the first player.
     @Transactional
-    public Room createRoom(String hostName) {
+    public Room createRoom(String hostName, int level) {
         String code = generateUniqueCode();
         Room room = new Room(code, MAX_PLAYERS);
+        room.setLevel(level);
         room.addPlayer(hostName);
         return roomRepository.save(room);
     }
@@ -41,13 +43,13 @@ public class RoomService {
         Room room = findOrThrow(code);
 
         if (room.getStatus() != RoomStatus.WAITING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Room ab join ke liye open nahi hai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Room is not open for joining");
         }
         if (room.getPlayers().size() >= room.getMaxPlayers()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Room full hai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Room is full");
         }
         if (room.getPlayers().contains(name)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ye naam is room mein pehle se hai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This name is already in the room");
         }
 
         room.addPlayer(name);
@@ -59,10 +61,10 @@ public class RoomService {
         Room room = findOrThrow(code);
 
         if (room.getStatus() != RoomStatus.WAITING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Match pehle se shuru ho chuka hai");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Match has already started");
         }
         if (room.getPlayers().size() < room.getMaxPlayers()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Doosre player ka wait karo");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Wait for the other player");
         }
 
         room.setStartedAt(Instant.now());
@@ -72,7 +74,7 @@ public class RoomService {
 
     public Room findOrThrow(String code) {
         return roomRepository.findByCode(code.toUpperCase())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room nahi mila"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found"));
     }
 
     private String generateUniqueCode() {
