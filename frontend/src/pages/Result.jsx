@@ -1,7 +1,7 @@
  import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getReview } from "../api/rooms";
-import { getName, getCurrentLevel, unlockNext } from "../api/session";
+// import { getName, getCurrentLevel, unlockNext } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
 
 function verdictClass(r) {
@@ -63,11 +63,11 @@ export default function Result() {
   }, [code, name]);
 
   // Unlock the next level once the review is loaded and the player won
-  useEffect(() => {
-    if (data?.result?.youWon) {
-      unlockNext(getCurrentLevel());
-    }
-  }, [data]);
+  // useEffect(() => {
+  //   if (data?.result?.youWon) {
+  //     unlockNext(getCurrentLevel());
+  //   }
+  // }, [data]);
 
   if (!name) {
     return (

@@ -1,4 +1,4 @@
-// Room-wise player name (existing)
+ // Room-wise player name (sessionStorage, per tab)
 const key = (code) => `codeduel-name-${code.toUpperCase()}`;
 
 export function saveName(code, name) {
@@ -24,26 +24,11 @@ export function clearProfile() {
   localStorage.removeItem(PROFILE_KEY);
 }
 
-// Level progress, stored per profile name
-const progressKey = () => `codeduel-progress-${getProfile()}`;
-
-// Highest level the player can play (starts at 1)
-export function getHighestUnlocked() {
-  return Number(localStorage.getItem(progressKey())) || 1;
-}
-
-// Level chosen on the Levels page (used by the create-room page)
+// Level chosen on the Levels or Dashboard page (used by Create room)
 export function setCurrentLevel(level) {
   sessionStorage.setItem("codeduel-current-level", String(level));
 }
 
 export function getCurrentLevel() {
   return Number(sessionStorage.getItem("codeduel-current-level")) || 1;
-}
-
-// Call after a win on this level: unlocks the next one
-export function unlockNext(level) {
-  if (level >= getHighestUnlocked()) {
-    localStorage.setItem(progressKey(), String(level + 1));
-  }
 }

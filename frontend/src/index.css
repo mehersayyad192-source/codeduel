@@ -1268,3 +1268,38 @@ body::after {
 }
 .lv-row.done .lv-status { color: var(--success); }
 .lv-row.current .lv-status { color: var(--accent2); }
+/* Level score on rows and mission panel */
+.lv-score {
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--accent2);
+  min-width: 48px;
+  text-align: center;
+}
+
+.mission-score {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 14px 0;
+}
+.mission-score div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mission-score b {
+  font-size: 1.8rem;
+  color: var(--accent2);
+}
+.mission-score small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.mission-score span {
+  color: var(--muted);
+  font-weight: 700;
+}

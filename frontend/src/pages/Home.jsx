@@ -22,7 +22,8 @@ export default function Home() {
     setLoading(true);
     setError("");
     try {
-      const room = await createRoom(profile);
+      // Level is sent to the backend, so the match result counts for this level
+      const room = await createRoom(profile, level);
       saveName(room.code, profile);
       navigate(`/room/${room.code}`);
     } catch (e) {
@@ -67,7 +68,7 @@ export default function Home() {
             <span>INVITE.</span>
           </h1>
           <p className="login-sub">
-            Level {level} · {LEVEL_TITLES[level] || "Warm-up"}. Create a room, then share the link on WhatsApp.
+            Level {level} · {LEVEL_TITLES[level] || "Warm-up"}. Create a room, then share the link.
           </p>
 
           <div className="create-box">
@@ -76,8 +77,8 @@ export default function Home() {
               <b>{profile}</b>
             </div>
             <div className="create-row">
-              <span className="db-label">PLAYERS</span>
-              <b>2 (1 vs 1)</b>
+              <span className="db-label">LEVEL</span>
+              <b>{level}</b>
             </div>
             <div className="create-row">
               <span className="db-label">QUESTIONS</span>
@@ -102,7 +103,7 @@ export default function Home() {
           <h2 className="db-mission-title">Level {level}</h2>
           <p className="db-mission-sub">{LEVEL_TITLES[level] || "Warm-up"}</p>
           <p className="db-mission-desc">
-            Win 2 matches on this level to unlock the next one.
+            Win 2 matches on this level to clear it.
           </p>
         </aside>
       </div>

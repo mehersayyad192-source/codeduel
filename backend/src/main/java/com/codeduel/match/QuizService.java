@@ -1,5 +1,6 @@
  package com.codeduel.match;
 
+import com.codeduel.level.ProgressService;
 import com.codeduel.question.Question;
 import com.codeduel.question.QuestionRepository;
 import com.codeduel.room.Room;
@@ -27,13 +28,16 @@ public class QuizService {
     private final RoomService roomService;
     private final QuestionRepository questionRepository;
     private final AnswerRepository answerRepository;
+    private final ProgressService progressService;
 
     public QuizService(RoomService roomService,
             QuestionRepository questionRepository,
-            AnswerRepository answerRepository) {
+            AnswerRepository answerRepository,
+            ProgressService progressService) {
         this.roomService = roomService;
         this.questionRepository = questionRepository;
         this.answerRepository = answerRepository;
+        this.progressService = progressService;
     }
 
     // ---------- Response DTOs ----------
@@ -54,8 +58,6 @@ public class QuizService {
     public record ReviewResponse(ResultView result, List<QuestionReview> questions) {
     }
 
-    // ---------- Live progress (rival ka status) ----------
-
     public record RivalProgress(String rivalName, int rivalAnswered, int totalQuestions,
             Integer lastPosition, Boolean lastCorrect, boolean rivalFinished) {
     }
@@ -64,13 +66,13 @@ public class QuizService {
             RivalProgress rival) {
     }
 
-    // ---------- Questions (bina correct answer ke) ----------
+    // ---------- Questions (without correct answer) ----------
 
     @Transactional(readOnly = true)
     public List<QuestionView> getQuestions(String code) {
         Room room = roomService.findOrThrow(code);
         if (room.getStatus() == RoomStatus.WAITING) {
-            throw conflict("Match abhi shuru nahi hua");
+            throw conflict("Match has not started yet");
         }
         return questionRepository.findAllByOrderBySortOrderAsc().stream()
                 .map(q -> new QuestionView(q.getSortOrder(), q.getTopic(), q.getLevel().name(),
@@ -85,18 +87,18 @@ public class QuizService {
         Room room = roomService.findOrThrow(code);
 
         if (room.getStatus() != RoomStatus.IN_PROGRESS) {
-            throw conflict("Match abhi chal nahi raha");
+            throw conflict("Match is not running");
         }
         if (!room.getPlayers().contains(playerName)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tum is room ke player nahi ho");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a player in this room");
         }
 
         List<Question> questions = questionRepository.findAllByOrderBySortOrderAsc();
         if (position < 1 || position > questions.size()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Galat question position");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid question position");
         }
         if (answerRepository.findByRoomAndPlayerNameAndPosition(room, playerName, position).isPresent()) {
-            throw conflict("Is question ka answer pehle se de chuke ho");
+            throw conflict("You already answered this question");
         }
 
         Instant openedAt = questionOpenedAt(room, playerName, position);
@@ -119,26 +121,59 @@ public class QuizService {
         boolean finished = answerRepository.countByRoom(room) == totalExpected;
         if (finished) {
             room.setStatus(RoomStatus.FINISHED);
+            recordLevelResult(room);
         }
         return finished;
     }
 
-    // Question N ka start: Q1 ke liye room ka startedAt, baaki ke liye player ka
-    // pichla answer time
+    // Called once when the match finishes. Winner gets +1 win, loser gets +1 rival win.
+    // room.winnerRecorded stops the same match from being counted twice.
+    private void recordLevelResult(Room room) {
+        if (room.isWinnerRecorded()) {
+            return;
+        }
+
+        List<Answer> all = answerRepository.findByRoom(room);
+        List<String> players = room.getPlayers();
+        if (players.size() < 2) {
+            return;
+        }
+
+        String p1 = players.get(0);
+        String p2 = players.get(1);
+        int s1 = totalPoints(all, p1);
+        int s2 = totalPoints(all, p2);
+
+        // Equal score: nobody gets a win, so nothing is recorded as a win
+        if (s1 == s2) {
+            room.setWinnerRecorded(true);
+            return;
+        }
+
+        String winner = s1 > s2 ? p1 : p2;
+        String loser = s1 > s2 ? p2 : p1;
+        int level = room.getLevel();
+
+        progressService.recordMatch(winner, level, true);
+        progressService.recordMatch(loser, level, false);
+
+        room.setWinnerRecorded(true);
+    }
+
+    // Question N start: Q1 uses room.startedAt, other questions use the player's previous answer time
     private Instant questionOpenedAt(Room room, String playerName, int position) {
         if (position == 1) {
             if (room.getStartedAt() == null) {
-                throw conflict("Match ka start time nahi mila");
+                throw conflict("Match start time not found");
             }
             return room.getStartedAt();
         }
         return answerRepository.findByRoomAndPlayerNameAndPosition(room, playerName, position - 1)
                 .map(Answer::getAnsweredAt)
-                .orElseThrow(() -> conflict("Pehle previous question ka answer do"));
+                .orElseThrow(() -> conflict("Answer the previous question first"));
     }
 
-    // Jaldi jawab = zyada points. Base x level multiplier x speed factor (1.0 se
-    // 1.5)
+    // Faster answer = more points. Base x level multiplier x speed factor (1.0 to 1.5)
     private int calculatePoints(Question question, long elapsedMs) {
         long limitMs = question.getTimeLimitSec() * 1000L;
         long clamped = Math.min(Math.max(elapsedMs, 0), limitMs);
@@ -147,14 +182,14 @@ public class QuizService {
         return (int) Math.round(BASE_POINTS * question.getLevel().multiplier() * speedFactor);
     }
 
-    // ---------- Live progress: rival ka status (bina correct answer ke) ----------
+    // ---------- Live progress: rival status (no correct answer) ----------
 
     @Transactional(readOnly = true)
     public ProgressResponse getProgress(String code, String me) {
         Room room = roomService.findOrThrow(code);
 
         if (!room.getPlayers().contains(me)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tum is room ke player nahi ho");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a player in this room");
         }
 
         String rivalName = room.getPlayers().stream()
@@ -191,17 +226,17 @@ public class QuizService {
         return new ProgressResponse(room.getStatus().name(), youAnswered, total, rival);
     }
 
-    // ---------- Review (sirf FINISHED par) ----------
+    // ---------- Review (only when FINISHED) ----------
 
     @Transactional(readOnly = true)
     public ReviewResponse getReview(String code, String me) {
         Room room = roomService.findOrThrow(code);
 
         if (room.getStatus() != RoomStatus.FINISHED) {
-            throw conflict("Match abhi khatam nahi hua");
+            throw conflict("Match is not finished yet");
         }
         if (!room.getPlayers().contains(me)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Tum is room ke player nahi ho");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a player in this room");
         }
 
         String rivalName = room.getPlayers().stream()
