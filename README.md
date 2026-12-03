@@ -1,4 +1,9 @@
 # CodeDuel
+# CodeDuel
+
+![CI](https://github.com/mehersayyad192-source/codeduel/actions/workflows/ci.yml/badge.svg)
+
+Real-time 1v1 MCQ quiz battle...
 
 Real-time 1v1 MCQ quiz battle. Ek player room banata hai, doosra invite link se join karta hai, aur dono 10 questions khelte hain. Scoring server par hoti hai, aur match ke baad har answer ka review milta hai.
 
