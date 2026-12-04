@@ -1,9 +1,9 @@
  import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getReview } from "../api/rooms";
-// import { getName, getCurrentLevel, unlockNext } from "../api/session";
 import { getName } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
+import { sfx } from "../voice/sfx";
 
 function verdictClass(r) {
   if (r.margin === 0) return "tie";
@@ -63,12 +63,12 @@ export default function Result() {
     };
   }, [code, name]);
 
-  // Unlock the next level once the review is loaded and the player won
-  // useEffect(() => {
-  //   if (data?.result?.youWon) {
-  //     unlockNext(getCurrentLevel());
-  //   }
-  // }, [data]);
+  // Play the win or lose sound once when the result loads
+  useEffect(() => {
+    if (!data) return;
+    if (data.result.youWon) sfx.win();
+    else if (data.result.margin > 0) sfx.lose();
+  }, [data]);
 
   if (!name) {
     return (

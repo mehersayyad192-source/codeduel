@@ -58,7 +58,11 @@ export default function Dashboard() {
 
   return (
     <div className="db-root" onMouseMove={handleMove}>
-      <div className="db-grid" />
+      {/* Background: grid moves opposite to the mouse, glow follows the mouse */}
+      <div
+        className="db-grid"
+        style={{ translate: `${(mouse.x - 50) * -0.3}px ${(mouse.y - 40) * -0.3}px` }}
+      />
       <div className="db-scan" />
       <div className="db-glow" style={{ left: `${mouse.x}%`, top: `${mouse.y}%` }} />
 
@@ -68,7 +72,7 @@ export default function Dashboard() {
           <button className="db-tab active">Play</button>
           <button className="db-tab" onClick={() => navigate("/levels")}>Levels</button>
           <button className="db-tab" onClick={() => navigate("/create")}>Create room</button>
-          <button className="db-proto" onClick={() => navigate("/coding")}>Coding arena</button>
+          <button className="db-tab" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
           <span className="db-avatar">{name[0].toUpperCase()}</span>
@@ -85,9 +89,18 @@ export default function Dashboard() {
           <p className="db-kicker-small">OPS / 001</p>
           <h3 className="db-side-title">SELECT<br />PROTOCOL</h3>
 
-          <button className="db-proto active">Levels</button>
-          <button className="db-proto" onClick={() => navigate("/create")}>Create room</button>
-          <button className="db-proto" onClick={logout}>Switch player</button>
+          <button className="db-proto active" onClick={() => navigate("/levels")}>
+            Levels
+          </button>
+          <button className="db-proto" onClick={() => navigate("/create")}>
+            Create room
+          </button>
+          <button className="db-proto highlight" onClick={() => navigate("/coding")}>
+            Coding arena
+          </button>
+          <button className="db-proto" onClick={logout}>
+            Switch player
+          </button>
 
           <div className="db-side-foot">
             <span>Progress</span>

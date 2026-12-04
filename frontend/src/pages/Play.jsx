@@ -2,6 +2,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { getProgress, getQuestions, getRoom, submitAnswer } from "../api/rooms";
 import { getName } from "../api/session";
+import { sfx } from "../voice/sfx";
 
 export default function Play() {
   const { code } = useParams();
@@ -34,6 +35,8 @@ export default function Play() {
     const id = setInterval(() => {
       left -= 1;
       setTimeLeft(left);
+      // Tick sound in the last 5 seconds
+      if (left <= 5 && left > 0) sfx.tick();
       if (left <= 0) {
         clearInterval(id);
         send(q, null);
@@ -82,6 +85,7 @@ export default function Play() {
     if (answeredRef.current || !question) return;
     answeredRef.current = true;
     setBusy(true);
+    sfx.click();
     try {
       const res = await submitAnswer(code, name, question.position, option);
       if (res.finished) {
