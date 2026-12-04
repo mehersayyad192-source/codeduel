@@ -9,19 +9,19 @@ export function getName(code) {
   return sessionStorage.getItem(key(code)) || "";
 }
 
-// Profile: stays on this browser after login
+// Profile: per tab (sessionStorage), so two players can use one browser
 const PROFILE_KEY = "codeduel-profile";
 
 export function saveProfile(name) {
-  localStorage.setItem(PROFILE_KEY, name);
+  sessionStorage.setItem(PROFILE_KEY, name);
 }
 
 export function getProfile() {
-  return localStorage.getItem(PROFILE_KEY) || "";
+  return sessionStorage.getItem(PROFILE_KEY) || "";
 }
 
 export function clearProfile() {
-  localStorage.removeItem(PROFILE_KEY);
+  sessionStorage.removeItem(PROFILE_KEY);
 }
 
 // Level chosen on the Levels or Dashboard page (used by Create room)

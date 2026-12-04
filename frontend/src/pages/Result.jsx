@@ -2,6 +2,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { getReview } from "../api/rooms";
 // import { getName, getCurrentLevel, unlockNext } from "../api/session";
+import { getName } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
 
 function verdictClass(r) {

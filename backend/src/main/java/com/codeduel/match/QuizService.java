@@ -66,7 +66,7 @@ public class QuizService {
             RivalProgress rival) {
     }
 
-    // ---------- Questions (without correct answer) ----------
+    // ---------- Questions (only this room's level, without correct answer) ----------
 
     @Transactional(readOnly = true)
     public List<QuestionView> getQuestions(String code) {
@@ -74,7 +74,7 @@ public class QuizService {
         if (room.getStatus() == RoomStatus.WAITING) {
             throw conflict("Match has not started yet");
         }
-        return questionRepository.findAllByOrderBySortOrderAsc().stream()
+        return levelQuestions(room).stream()
                 .map(q -> new QuestionView(q.getSortOrder(), q.getTopic(), q.getLevel().name(),
                         q.getText(), q.getOptions(), q.getTimeLimitSec()))
                 .toList();
@@ -93,7 +93,7 @@ public class QuizService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not a player in this room");
         }
 
-        List<Question> questions = questionRepository.findAllByOrderBySortOrderAsc();
+        List<Question> questions = levelQuestions(room);
         if (position < 1 || position > questions.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid question position");
         }
@@ -197,7 +197,7 @@ public class QuizService {
                 .findFirst()
                 .orElse(null);
 
-        int total = (int) questionRepository.count();
+        int total = levelQuestions(room).size();
         List<Answer> all = answerRepository.findByRoom(room);
 
         int youAnswered = (int) all.stream()
@@ -252,7 +252,7 @@ public class QuizService {
                 .filter(a -> a.getPlayerName().equals(me))
                 .collect(Collectors.toMap(Answer::getPosition, a -> a));
 
-        List<Question> questions = questionRepository.findAllByOrderBySortOrderAsc();
+        List<Question> questions = levelQuestions(room);
         List<QuestionReview> reviews = new ArrayList<>();
 
         for (Question q : questions) {
@@ -269,6 +269,13 @@ public class QuizService {
                 me, rivalName, you, rival, you > rival, Math.abs(you - rival));
 
         return new ReviewResponse(result, reviews);
+    }
+
+    // ---------- Helpers ----------
+
+    // The 10 questions for this room's level, in order
+    private List<Question> levelQuestions(Room room) {
+        return questionRepository.findByLevelNumberOrderBySortOrderAsc(room.getLevel());
     }
 
     private int totalPoints(List<Answer> answers, String player) {

@@ -68,6 +68,7 @@ export default function Dashboard() {
           <button className="db-tab active">Play</button>
           <button className="db-tab" onClick={() => navigate("/levels")}>Levels</button>
           <button className="db-tab" onClick={() => navigate("/create")}>Create room</button>
+          <button className="db-proto" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
           <span className="db-avatar">{name[0].toUpperCase()}</span>

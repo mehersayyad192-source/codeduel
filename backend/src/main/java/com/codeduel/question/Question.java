@@ -13,8 +13,13 @@ public class Question {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Position inside the level (1 to 10)
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
+
+    // Game level (1 to 5): Warm-up, Getting Serious, Hard Mode, Advanced, Final Boss
+    @Column(name = "level_number", nullable = false)
+    private int levelNumber;
 
     @Column(nullable = false, length = 40)
     private String topic;
@@ -45,9 +50,9 @@ public class Question {
         // JPA ke liye
     }
 
-    public Question(int sortOrder, String topic, Level level, String text,
-                    List<String> options, int correctOption,
-                    String explanation, int timeLimitSec) {
+    public Question(int levelNumber, int sortOrder, String topic, Level level, String text,
+            List<String> options, int correctOption, String explanation, int timeLimitSec) {
+        this.levelNumber = levelNumber;
         this.sortOrder = sortOrder;
         this.topic = topic;
         this.level = level;
@@ -60,6 +65,7 @@ public class Question {
 
     public Long getId() { return id; }
     public int getSortOrder() { return sortOrder; }
+    public int getLevelNumber() { return levelNumber; }
     public String getTopic() { return topic; }
     public Level getLevel() { return level; }
     public String getText() { return text; }
