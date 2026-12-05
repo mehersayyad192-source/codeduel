@@ -1,11 +1,25 @@
- const BASE = "/api/rooms";
+ import { clearProfile, getToken } from "./session";
 
-async function http(method, url, body) {
+const BASE = "/api/rooms";
+
+// Sends a request with the JWT. A 401 means the token is missing or expired: go to login.
+export async function http(method, url, body) {
+  const headers = {};
+  if (body) headers["Content-Type"] = "application/json";
+  const token = getToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
   const res = await fetch(url, {
     method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
+    headers: Object.keys(headers).length ? headers : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+
+  if (res.status === 401) {
+    clearProfile();
+    window.location.href = "/";
+    throw new Error("Please log in again");
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -13,7 +27,7 @@ async function http(method, url, body) {
       const data = await res.json();
       if (data.message) message = data.message;
     } catch {
-      // Response was not JSON, keep the default message
+      // Not JSON, keep the default message
     }
     const err = new Error(message);
     err.status = res.status;
@@ -24,14 +38,14 @@ async function http(method, url, body) {
 }
 
 // Rooms
-export const createRoom = (guestName, level) =>
-  http("POST", BASE, { guestName, level });
+export const createRoom = (level) =>
+  http("POST", BASE, { level });
 
 export const getRoom = (code) =>
   http("GET", `${BASE}/${code}`);
 
-export const joinRoom = (code, name) =>
-  http("POST", `${BASE}/${code}/join`, { name });
+export const joinRoom = (code) =>
+  http("POST", `${BASE}/${code}/join`);
 
 export const startRoom = (code) =>
   http("POST", `${BASE}/${code}/start`);
@@ -40,17 +54,15 @@ export const startRoom = (code) =>
 export const getQuestions = (code) =>
   http("GET", `${BASE}/${code}/questions`);
 
-export const submitAnswer = (code, playerName, position, selectedOption) =>
-  http("POST", `${BASE}/${code}/answers`, { playerName, position, selectedOption });
+export const submitAnswer = (code, position, selectedOption) =>
+  http("POST", `${BASE}/${code}/answers`, { position, selectedOption });
 
-export const getReview = (code, player) =>
-  http("GET", `${BASE}/${code}/review?player=${encodeURIComponent(player)}`);
+export const getReview = (code) =>
+  http("GET", `${BASE}/${code}/review`);
 
-export const getProgress = (code, player) =>
-  http("GET", `${BASE}/${code}/progress?player=${encodeURIComponent(player)}`);
+export const getProgress = (code) =>
+  http("GET", `${BASE}/${code}/progress`);
 
 // Level progress (per profile, from the backend)
-export const getPlayerProgress = (profile) =>
-  http("GET", `/api/progress/${encodeURIComponent(profile)}`);
- 
- 
+export const getPlayerProgress = () =>
+  http("GET", "/api/progress/me");

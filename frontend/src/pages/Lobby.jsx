@@ -1,16 +1,16 @@
  import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getRoom, joinRoom, startRoom } from "../api/rooms";
-import { getName, saveName } from "../api/session";
+import { getName, getProfile, saveName } from "../api/session";
 
 const POLL_MS = 2000;
 
 export default function Lobby() {
   const { code } = useParams();
   const navigate = useNavigate();
+  const profile = getProfile();
 
-  const [myName, setMyName] = useState(() => getName(code));
-  const [joinName, setJoinName] = useState("");
+  const [myName, setMyName] = useState(() => getName(code) || profile);
   const [room, setRoom] = useState(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -20,6 +20,7 @@ export default function Lobby() {
   const waText = `Chalo CodeDuel khelte hain! 1v1 MCQ battle, skills prove karo. Join karo: ${inviteLink}`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
+  // Room status polling (both players)
   useEffect(() => {
     let cancelled = false;
     async function poll() {
@@ -41,35 +42,22 @@ export default function Lobby() {
     };
   }, [code, navigate]);
 
+  // Joining uses the logged-in name from the token; the server rejects duplicates
   async function handleJoin() {
-    if (!joinName.trim()) {
-      setError("Pehle apna naam likho");
-      return;
-    }
     setBusy(true);
     setError("");
-    const name = joinName.trim();
     try {
-      const data = await getRoom(code);
-
-      // Naam pehle se room mein hai (jaise doosre tab se join ho chuka hai)
-      if (data.players.some((p) => p.name === name)) {
-        saveName(code, name);
-        setMyName(name);
-        return;
-      }
-
-      // Room full hai
-      if (data.players.length >= data.maxPlayers) {
-        setError("Ye room full hai. Host se naya room banwao.");
-        return;
-      }
-
-      await joinRoom(code, name);
-      saveName(code, name);
-      setMyName(name);
+      await joinRoom(code);
+      saveName(code, profile);
+      setMyName(profile);
     } catch (e) {
-      setError(e.message);
+      // Already in the room (for example, joined from this tab before): just continue
+      if (e.status === 409 && room?.players?.some((p) => p.name === profile)) {
+        saveName(code, profile);
+        setMyName(profile);
+      } else {
+        setError(e.message);
+      }
     } finally {
       setBusy(false);
     }
@@ -100,21 +88,16 @@ export default function Lobby() {
   const isHost = !!myName && players[0]?.name === myName;
   const canStart = isHost && players.length >= 2 && room?.status === "WAITING";
 
-  if (!myName) {
+  // Not in the room yet: show a join button (name comes from the login)
+  if (!isJoined && room && room.status === "WAITING" && players.length < maxPlayers) {
     return (
       <div className="page">
         <div className="card">
-          <h1 className="title">Room join karo</h1>
+          <h1 className="title">Join room</h1>
           <p className="subtitle">Code: {code}</p>
-          <input
-            className="input"
-            value={joinName}
-            onChange={(e) => setJoinName(e.target.value)}
-            placeholder="Tumhara naam"
-            maxLength={20}
-          />
+          <p className="subtitle">You will join as <b>{profile}</b></p>
           <button className="btn" onClick={handleJoin} disabled={busy}>
-            {busy ? "Join ho raha hai..." : "Join karo"}
+            {busy ? "Joining..." : "Join room"}
           </button>
           {error && <p className="error">{error}</p>}
         </div>
@@ -127,14 +110,14 @@ export default function Lobby() {
       <div className="card">
         <h1 className="title">Lobby</h1>
         <p className="subtitle">
-          {players.length < maxPlayers ? "Doosre player ka wait karo" : "Sab ready hain"}
+          {players.length < maxPlayers ? "Waiting for the other player" : "Everyone is ready"}
         </p>
 
         <div className="code-box">{code}</div>
 
         <div className="status">
           <span className="dot" />
-          <span>{room ? `Status: ${room.status}` : "Room load ho raha hai..."}</span>
+          <span>{room ? `Status: ${room.status}` : "Loading room..."}</span>
         </div>
 
         <ul className="slots">
@@ -143,10 +126,10 @@ export default function Lobby() {
               <li key={i} className="slot">
                 {players[i].name}
                 {i === 0 && " (host)"}
-                {players[i].name === myName && " (tum)"}
+                {players[i].name === myName && " (you)"}
               </li>
             ) : (
-              <li key={i} className="slot empty">Khali slot...</li>
+              <li key={i} className="slot empty">Empty slot...</li>
             )
           )}
         </ul>
@@ -160,14 +143,14 @@ export default function Lobby() {
               </button>
             </div>
             <a className="btn btn-wa" href={waLink} target="_blank" rel="noreferrer">
-              WhatsApp par bhejo
+              Share on WhatsApp
             </a>
           </>
         )}
 
         {isHost && (
           <button className="btn" onClick={handleStart} disabled={!canStart || busy}>
-            {busy ? "Shuru ho raha hai..." : "Start match"}
+            {busy ? "Starting..." : "Start match"}
           </button>
         )}
 

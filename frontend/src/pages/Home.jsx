@@ -22,8 +22,8 @@ export default function Home() {
     setLoading(true);
     setError("");
     try {
-      // Level is sent to the backend, so the match result counts for this level
-      const room = await createRoom(profile, level);
+      // Host name comes from the token, only the level is sent
+      const room = await createRoom(level);
       saveName(room.code, profile);
       navigate(`/room/${room.code}`);
     } catch (e) {
@@ -44,6 +44,7 @@ export default function Home() {
           <button className="db-tab" onClick={() => navigate("/dashboard")}>Play</button>
           <button className="db-tab" onClick={() => navigate("/levels")}>Levels</button>
           <button className="db-tab active">Create room</button>
+          <button className="db-tab" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
           <span className="db-avatar">{profile[0].toUpperCase()}</span>
@@ -102,9 +103,7 @@ export default function Home() {
           <div className="db-hex">{String(level).padStart(2, "0")}</div>
           <h2 className="db-mission-title">Level {level}</h2>
           <p className="db-mission-sub">{LEVEL_TITLES[level] || "Warm-up"}</p>
-          <p className="db-mission-desc">
-            Win 2 matches on this level to clear it.
-          </p>
+          <p className="db-mission-desc">Win 2 matches on this level to clear it.</p>
         </aside>
       </div>
     </div>

@@ -1493,3 +1493,8 @@ body::after {
   transition: translate 0.5s ease-out;
   animation: db-pan 20s linear infinite;
 }
+.login-switch {
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+}

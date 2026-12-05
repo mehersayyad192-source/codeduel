@@ -44,7 +44,7 @@ export default function Result() {
 
     async function load() {
       try {
-        const d = await getReview(code, name);
+        const d = await getReview(code);
         if (!cancelled) setData(d);
       } catch (e) {
         if (cancelled) return;

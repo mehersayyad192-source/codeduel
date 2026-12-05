@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
 
+// Titles and difficulty (display only). Scores and unlocks come from the backend.
 const LEVEL_INFO = {
   1: { title: "Warm-up", difficulty: "Easy" },
   2: { title: "Getting Serious", difficulty: "Medium" },
@@ -20,10 +21,10 @@ export default function Dashboard() {
   const [mouse, setMouse] = useState({ x: 50, y: 40 });
   const [selected, setSelected] = useState(1);
 
-  // Load progress from the backend
+  // Load progress from the backend (player comes from the token)
   useEffect(() => {
     if (!name) return;
-    getPlayerProgress(name)
+    getPlayerProgress()
       .then((p) => {
         setProgress(p);
         setSelected(p.highestUnlocked);
@@ -31,7 +32,6 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, [name]);
 
-  // Not logged in: back to login
   if (!name) return <Navigate to="/" replace />;
 
   function handleMove(e) {
@@ -52,7 +52,7 @@ export default function Dashboard() {
   }
 
   const levels = progress?.levels ?? [];
-  const current = levels.find((l) => l.level === selected) || levels[0];
+  const current = levels.find((l) => l.level === selected);
   const highest = progress?.highestUnlocked ?? 1;
   const cleared = progress?.clearedCount ?? 0;
 
@@ -89,18 +89,10 @@ export default function Dashboard() {
           <p className="db-kicker-small">OPS / 001</p>
           <h3 className="db-side-title">SELECT<br />PROTOCOL</h3>
 
-          <button className="db-proto active" onClick={() => navigate("/levels")}>
-            Levels
-          </button>
-          <button className="db-proto" onClick={() => navigate("/create")}>
-            Create room
-          </button>
-          <button className="db-proto highlight" onClick={() => navigate("/coding")}>
-            Coding arena
-          </button>
-          <button className="db-proto" onClick={logout}>
-            Switch player
-          </button>
+          <button className="db-proto active" onClick={() => navigate("/levels")}>Levels</button>
+          <button className="db-proto" onClick={() => navigate("/create")}>Create room</button>
+          <button className="db-proto highlight" onClick={() => navigate("/coding")}>Coding arena</button>
+          <button className="db-proto" onClick={logout}>Switch player</button>
 
           <div className="db-side-foot">
             <span>Progress</span>

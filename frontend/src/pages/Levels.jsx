@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
 
-// Level titles and difficulty (display only)
+// Titles and difficulty (display only). Scores and unlocks come from the backend.
 const LEVEL_INFO = {
   1: { title: "Warm-up", difficulty: "Easy", desc: "Basic concepts. Good place to start." },
   2: { title: "Getting Serious", difficulty: "Medium", desc: "Spring, SQL and React questions." },
@@ -20,10 +20,10 @@ export default function Levels() {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(1);
 
-  // Load progress from the backend
+  // Load levels, scores and unlocks from the backend (player comes from the token)
   useEffect(() => {
     if (!name) return;
-    getPlayerProgress(name)
+    getPlayerProgress()
       .then((p) => {
         setProgress(p);
         setSelected(p.highestUnlocked);
@@ -31,7 +31,6 @@ export default function Levels() {
       .catch((e) => setError(e.message));
   }, [name]);
 
-  // Not logged in: back to login
   if (!name) return <Navigate to="/" replace />;
 
   function playLevel(id) {
@@ -47,6 +46,14 @@ export default function Levels() {
   const levels = progress?.levels ?? [];
   const current = levels.find((l) => l.level === selected);
   const cleared = progress?.clearedCount ?? 0;
+  const highest = progress?.highestUnlocked ?? 1;
+
+  // done: cleared, current: unlocked but not cleared, locked: not unlocked yet
+  function stateOf(lv) {
+    if (lv.cleared) return "done";
+    if (lv.unlocked) return "current";
+    return "locked";
+  }
 
   return (
     <div className="db-root">
@@ -59,12 +66,13 @@ export default function Levels() {
           <button className="db-tab" onClick={() => navigate("/dashboard")}>Play</button>
           <button className="db-tab active">Levels</button>
           <button className="db-tab" onClick={() => navigate("/create")}>Create room</button>
+          <button className="db-tab" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
           <span className="db-avatar">{name[0].toUpperCase()}</span>
           <div className="db-user-text">
             <b>{name}</b>
-            <small>LEVEL {String(progress?.highestUnlocked ?? 1).padStart(2, "0")}</small>
+            <small>LEVEL {String(highest).padStart(2, "0")}</small>
           </div>
           <button className="db-logout" onClick={logout}>Log out</button>
         </div>
@@ -95,7 +103,7 @@ export default function Levels() {
 
           {levels.map((lv) => {
             const info = LEVEL_INFO[lv.level];
-            const state = lv.cleared ? "done" : lv.unlocked ? "current" : "locked";
+            const state = stateOf(lv);
             return (
               <button
                 key={lv.level}
@@ -108,9 +116,7 @@ export default function Levels() {
                   <b>{info.title}</b>
                   <small>{info.difficulty} · {info.desc}</small>
                 </span>
-                <span className="lv-score">
-                  {lv.playerWins}-{lv.rivalWins}
-                </span>
+                <span className="lv-score">{lv.playerWins}-{lv.rivalWins}</span>
                 <span className="lv-status">
                   {state === "done" ? "Cleared" : state === "current" ? "Next" : "Locked"}
                 </span>
@@ -129,7 +135,9 @@ export default function Levels() {
             <>
               <div className="db-hex">{String(current.level).padStart(2, "0")}</div>
               <h2 className="db-mission-title">Level {current.level}</h2>
-              <p className="db-mission-sub">{LEVEL_INFO[current.level].title} · {LEVEL_INFO[current.level].difficulty}</p>
+              <p className="db-mission-sub">
+                {LEVEL_INFO[current.level].title} · {LEVEL_INFO[current.level].difficulty}
+              </p>
               <p className="db-mission-desc">{LEVEL_INFO[current.level].desc}</p>
 
               <div className="mission-score">
@@ -137,6 +145,7 @@ export default function Levels() {
                 <span>vs</span>
                 <div><b>{current.rivalWins}</b><small>Rivals</small></div>
               </div>
+
               <p className="db-mission-desc">
                 {current.cleared
                   ? "Level cleared. Replay it for practice."

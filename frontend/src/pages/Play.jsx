@@ -52,7 +52,7 @@ export default function Play() {
     let cancelled = false;
     async function poll() {
       try {
-        const p = await getProgress(code, name);
+        const p = await getProgress(code);
         if (!cancelled) setProgress(p);
       } catch {
         // Network glitch, next poll will retry
@@ -80,14 +80,14 @@ export default function Play() {
     return () => clearInterval(id);
   }, [waiting, code, navigate]);
 
-  // Submit answer to the server
+  // Submit answer to the server (player comes from the token)
   async function send(question, option) {
     if (answeredRef.current || !question) return;
     answeredRef.current = true;
     setBusy(true);
     sfx.click();
     try {
-      const res = await submitAnswer(code, name, question.position, option);
+      const res = await submitAnswer(code, question.position, option);
       if (res.finished) {
         navigate(`/room/${code}/result`);
         return;
@@ -109,19 +109,11 @@ export default function Play() {
   function rivalText() {
     const r = progress?.rival;
 
-    // Progress has not loaded yet
     if (!r) return "Waiting for rival...";
-
-    // Rival answered every question
     if (r.rivalFinished) return "Rival has finished all questions!";
-
-    // Rival has not answered anything yet
     if (r.rivalAnswered === 0) return `${r.rivalName} has not started yet`;
 
-    // Next question the rival is working on
     const next = r.rivalAnswered + 1;
-
-    // Result of the rival's last answer
     let lastLine = "";
     if (r.lastCorrect === true) {
       lastLine = `${r.rivalName} got Q${r.lastPosition} right!`;
@@ -187,7 +179,6 @@ export default function Play() {
         </div>
         <p className="timer-text">{Math.max(timeLeft, 0)}s</p>
 
-        {/* Rival status panel, updates every 2 seconds */}
         <p className="rival-panel">{rivalText()}</p>
 
         <h2 className="question">{q.text}</h2>
