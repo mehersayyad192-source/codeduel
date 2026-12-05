@@ -2,40 +2,44 @@
 
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 
-// Uses the H2 test database from src/test/resources (profile "test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-class RoomApiTest {
+class RoomApiTest extends ApiTestBase {
 
-    @LocalServerPort
-    int port;
-
-    @BeforeEach
-    void setUp() {
-        RestAssured.port = port;
-    }
-
-    // Creating a room returns 201, status WAITING, and the host as the first player
+    // With a token, the room is created with the token's name as host
     @Test
-    void createRoom_returnsWaitingRoomWithHost() {
+    void createRoom_withToken_returnsWaitingRoomWithHost() {
+        String riya = token("riya_test");
+
         RestAssured.given()
             .contentType(ContentType.JSON)
-            .body("{\"guestName\":\"Riya\",\"level\":1}")
+            .header("Authorization", bearer(riya))
+            .body("{\"level\":1}")
         .when()
             .post("/api/rooms")
         .then()
             .statusCode(201)
             .body("code", notNullValue())
             .body("status", equalTo("WAITING"))
-            .body("players[0].name", equalTo("Riya"));
+            .body("players[0].name", equalTo("riya_test"));
+    }
+
+    // Without a token, the request is rejected with 401
+    @Test
+    void createRoom_withoutToken_returns401() {
+        RestAssured.given()
+            .contentType(ContentType.JSON)
+            .body("{\"level\":1}")
+        .when()
+            .post("/api/rooms")
+        .then()
+            .statusCode(401);
     }
 }

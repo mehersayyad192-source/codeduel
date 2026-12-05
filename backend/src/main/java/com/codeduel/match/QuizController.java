@@ -3,8 +3,8 @@
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,8 +19,8 @@ public class QuizController {
         this.quizService = quizService;
     }
 
+    // Only the answer is sent. The player is the logged-in user.
     public record SubmitAnswerRequest(
-            @NotBlank @Size(max = 20) String playerName,
             @Min(1) int position,
             @Min(0) @Max(3) Integer selectedOption) {
     }
@@ -34,22 +34,20 @@ public class QuizController {
     }
 
     @PostMapping("/answers")
-    public SubmitAnswerResponse submitAnswer(@PathVariable String code,
+    public SubmitAnswerResponse submitAnswer(@PathVariable String code, Authentication auth,
             @Valid @RequestBody SubmitAnswerRequest request) {
         boolean finished = quizService.submitAnswer(
-                code, request.playerName().trim(), request.position(), request.selectedOption());
+                code, auth.getName(), request.position(), request.selectedOption());
         return new SubmitAnswerResponse(finished);
     }
 
     @GetMapping("/progress")
-    public QuizService.ProgressResponse getProgress(@PathVariable String code,
-            @RequestParam("player") String player) {
-        return quizService.getProgress(code, player.trim());
+    public QuizService.ProgressResponse getProgress(@PathVariable String code, Authentication auth) {
+        return quizService.getProgress(code, auth.getName());
     }
 
     @GetMapping("/review")
-    public QuizService.ReviewResponse getReview(@PathVariable String code,
-            @RequestParam("player") String player) {
-        return quizService.getReview(code, player.trim());
+    public QuizService.ReviewResponse getReview(@PathVariable String code, Authentication auth) {
+        return quizService.getReview(code, auth.getName());
     }
 }

@@ -3,9 +3,8 @@
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,15 +21,8 @@ public class RoomController {
 
     // ---------- Request / Response DTOs ----------
 
-    // Level is optional. If missing, the room is level 1.
-    public record CreateRoomRequest(
-            @NotBlank @Size(max = 20) String guestName,
-            @Min(1) @Max(5) Integer level
-    ) {}
-
-    public record JoinRoomRequest(
-            @NotBlank @Size(max = 20) String name
-    ) {}
+    // Level is optional (1 to 5). The host name comes from the token, not the body.
+    public record CreateRoomRequest(@Min(1) @Max(5) Integer level) {}
 
     public record PlayerView(String name) {}
 
@@ -45,9 +37,10 @@ public class RoomController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public RoomResponse createRoom(@Valid @RequestBody CreateRoomRequest request) {
-        int level = request.level() == null ? 1 : request.level();
-        return toResponse(roomService.createRoom(request.guestName().trim(), level));
+    public RoomResponse createRoom(Authentication auth,
+            @Valid @RequestBody(required = false) CreateRoomRequest request) {
+        int level = request == null || request.level() == null ? 1 : request.level();
+        return toResponse(roomService.createRoom(auth.getName(), level));
     }
 
     @GetMapping("/{code}")
@@ -55,10 +48,10 @@ public class RoomController {
         return toResponse(roomService.getRoom(code));
     }
 
+    // The joining player is the logged-in user (token name)
     @PostMapping("/{code}/join")
-    public RoomResponse joinRoom(@PathVariable String code,
-                                 @Valid @RequestBody JoinRoomRequest request) {
-        return toResponse(roomService.joinRoom(code, request.name().trim()));
+    public RoomResponse joinRoom(Authentication auth, @PathVariable String code) {
+        return toResponse(roomService.joinRoom(code, auth.getName()));
     }
 
     @PostMapping("/{code}/start")
