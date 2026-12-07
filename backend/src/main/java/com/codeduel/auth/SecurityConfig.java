@@ -1,6 +1,8 @@
  package com.codeduel.auth;
 
 import com.codeduel.security.RateLimitFilter;
+
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -23,10 +25,11 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    @Bean
+
+        @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
-            RateLimitFilter rateLimitFilter) throws Exception {
+            ObjectProvider<RateLimitFilter> rateLimitFilter) throws Exception {
         http
             // Stateless API: tokens in the header, so no CSRF and no session
             .csrf(csrf -> csrf.disable())
@@ -42,11 +45,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Open: register, login, health check, error page, Swagger docs
                 .requestMatchers("/api/auth/**", "/actuator/health", "/error").permitAll()
+                                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 // Everything else (rooms, quiz, progress, coding) needs a valid token
                 .anyRequest().authenticated())
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
+                       .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        rateLimitFilter.ifAvailable(f -> http.addFilterBefore(f, UsernamePasswordAuthenticationFilter.class));
         return http.build();
+    
     }
 }
