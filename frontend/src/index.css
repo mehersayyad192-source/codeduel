@@ -1498,3 +1498,27 @@ body::after {
   margin-top: 12px;
   padding: 10px;
 }
+/* Join with code box on the dashboard */
+.join-box {
+  margin: 22px 0 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+.join-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.join-input {
+  flex: 1;
+  margin: 0;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.join-btn {
+  width: auto;
+  padding: 14px 22px;
+}

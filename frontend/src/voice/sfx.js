@@ -1,7 +1,7 @@
  // Short sound effects made with the Web Audio API (no audio files needed)
 let ctx = null;
 let enabled = true;
-let master = 1.0; // 0.0 to 1.0, change this to make all sounds louder or softer
+let master = 1.0;
 
 export function setSoundOn(on) {
   enabled = on;
@@ -11,16 +11,23 @@ export function setVolume(v) {
   master = Math.max(0, Math.min(1, v));
 }
 
+// Creates the context once. Browsers keep it suspended until a user gesture.
 function audio() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === "suspended") ctx.resume();
   return ctx;
+}
+
+// Call this on the first user click/keypress anywhere (see Interactions.jsx)
+export function unlockAudio() {
+  const a = audio();
+  if (a.state === "suspended") a.resume();
 }
 
 // One tone: frequency in Hz, duration in seconds, optional start delay
 function tone(freq, dur = 0.15, delay = 0, type = "sine", volume = 0.3) {
   if (!enabled) return;
   const a = audio();
+  if (a.state === "suspended") a.resume();
   const osc = a.createOscillator();
   const gain = a.createGain();
   const level = Math.min(1, volume * master * 2.5);
@@ -34,11 +41,8 @@ function tone(freq, dur = 0.15, delay = 0, type = "sine", volume = 0.3) {
 }
 
 export const sfx = {
-  // Soft hover tick for buttons and cards
   hover: () => tone(1500, 0.05, 0, "sine", 0.15),
-  // Button click
   click: () => tone(660, 0.1, 0, "square", 0.25),
-  // Back or navigation
   back: () => {
     tone(480, 0.12, 0, "triangle", 0.3);
     tone(360, 0.14, 0.08, "triangle", 0.3);

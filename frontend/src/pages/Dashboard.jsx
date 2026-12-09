@@ -20,6 +20,7 @@ export default function Dashboard() {
   const [error, setError] = useState("");
   const [mouse, setMouse] = useState({ x: 50, y: 40 });
   const [selected, setSelected] = useState(1);
+  const [joinCode, setJoinCode] = useState("");
 
   // Load progress from the backend (player comes from the token)
   useEffect(() => {
@@ -44,6 +45,16 @@ export default function Dashboard() {
   function playLevel(id) {
     setCurrentLevel(id);
     navigate("/create");
+  }
+
+  // Join a room by its code (same as opening the invite link)
+  function joinByCode() {
+    const code = joinCode.trim().toUpperCase();
+    if (code.length < 4) {
+      setError("Enter a valid room code");
+      return;
+    }
+    navigate(`/room/${code}`);
   }
 
   function logout() {
@@ -119,6 +130,25 @@ export default function Dashboard() {
             <div><b>{cleared}</b><small>Levels cleared</small></div>
             <div><b>5</b><small>Total levels</small></div>
             <div><b>10</b><small>Questions per match</small></div>
+          </div>
+
+          {/* Join with a room code, like Ludo: type the code and enter the room */}
+          <div className="join-box">
+            <p className="db-label">JOIN WITH CODE</p>
+            <div className="join-row">
+              <input
+                className="login-input join-input"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => e.key === "Enter" && joinByCode()}
+                placeholder="e.g. MDH7YZ"
+                maxLength={8}
+              />
+              <button className="db-play join-btn" onClick={joinByCode}>
+                <span>JOIN</span>
+                <span className="db-arrow">→</span>
+              </button>
+            </div>
           </div>
 
           <div className="db-cards">

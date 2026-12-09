@@ -1,16 +1,24 @@
  import { useEffect } from "react";
-import { sfx } from "../voice/sfx";
+import { sfx, unlockAudio } from "../voice/sfx";
 
 const TILT_SELECTOR =
   ".db-card, .db-mission, .db-side, .lv-row, .create-row, .level-card, .stat-card, .login-box";
 
 // Global interactions for every page:
+// - audio unlock on the first click or key press (browser autoplay rule)
 // - hover sound on buttons and cards
 // - click sound on any button (back-type buttons get the "back" sound)
 // - 3D tilt and glow for cards that the mouse moves over
 export default function Interactions() {
   useEffect(() => {
     let lastHovered = null;
+
+    // Unlock audio on the very first interaction, any kind
+    function onFirstGesture() {
+      unlockAudio();
+      document.removeEventListener("pointerdown", onFirstGesture);
+      document.removeEventListener("keydown", onFirstGesture);
+    }
 
     // Hover sound (only when entering a new interactive element)
     function onOver(e) {
@@ -63,11 +71,15 @@ export default function Interactions() {
       }
     }
 
+    document.addEventListener("pointerdown", onFirstGesture);
+    document.addEventListener("keydown", onFirstGesture);
     document.addEventListener("mouseover", onOver);
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseout", onOut);
     document.addEventListener("click", onClick);
     return () => {
+      document.removeEventListener("pointerdown", onFirstGesture);
+      document.removeEventListener("keydown", onFirstGesture);
       document.removeEventListener("mouseover", onOver);
       document.removeEventListener("mousemove", onMove);
       document.removeEventListener("mouseout", onOut);
