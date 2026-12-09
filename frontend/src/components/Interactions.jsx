@@ -4,23 +4,25 @@ import { sfx, unlockAudio } from "../voice/sfx";
 const TILT_SELECTOR =
   ".db-card, .db-mission, .db-side, .lv-row, .create-row, .level-card, .stat-card, .login-box";
 
+// Users who turn off motion in their OS get no tilt effect (sound still works)
+function reduceMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 // Global interactions for every page:
-// - audio unlock on the first click or key press (browser autoplay rule)
-// - hover sound on buttons and cards
-// - click sound on any button (back-type buttons get the "back" sound)
-// - 3D tilt and glow for cards that the mouse moves over
+// - audio unlock on the first click or key press
+// - hover sound and click sound
+// - 3D tilt and glow (skipped when reduced motion is on)
 export default function Interactions() {
   useEffect(() => {
     let lastHovered = null;
 
-    // Unlock audio on the very first interaction, any kind
     function onFirstGesture() {
       unlockAudio();
       document.removeEventListener("pointerdown", onFirstGesture);
       document.removeEventListener("keydown", onFirstGesture);
     }
 
-    // Hover sound (only when entering a new interactive element)
     function onOver(e) {
       const el = e.target.closest(
         "button, .db-card, .lv-row, .db-lv, .db-proto, .db-tab, .option"
@@ -32,7 +34,6 @@ export default function Interactions() {
       if (!el) lastHovered = null;
     }
 
-    // Click sound on any button
     function onClick(e) {
       const btn = e.target.closest("button");
       if (!btn) return;
@@ -49,8 +50,8 @@ export default function Interactions() {
       }
     }
 
-    // Tilt and glow: follows the mouse position inside each card
     function onMove(e) {
+      if (reduceMotion()) return;
       const card = e.target.closest(TILT_SELECTOR);
       if (!card) return;
       const rect = card.getBoundingClientRect();
@@ -63,7 +64,6 @@ export default function Interactions() {
       card.style.setProperty("--my", `${(y / rect.height) * 100}%`);
     }
 
-    // Reset tilt when the mouse leaves the card
     function onOut(e) {
       const card = e.target.closest(TILT_SELECTOR);
       if (card && !card.contains(e.relatedTarget)) {

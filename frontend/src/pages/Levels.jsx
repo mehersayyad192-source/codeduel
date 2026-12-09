@@ -2,6 +2,8 @@
 import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 // Titles and difficulty (display only). Scores and unlocks come from the backend.
 const LEVEL_INFO = {
@@ -19,19 +21,26 @@ export default function Levels() {
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState(1);
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load levels, scores and unlocks from the backend (player comes from the token)
   useEffect(() => {
     if (!name) return;
+    setError("");
     getPlayerProgress()
       .then((p) => {
         setProgress(p);
         setSelected(p.highestUnlocked);
       })
       .catch((e) => setError(e.message));
-  }, [name]);
+  }, [name, reloadKey]);
 
   if (!name) return <Navigate to="/" replace />;
+
+  function retry() {
+    setError("");
+    setReloadKey((k) => k + 1);
+  }
 
   function playLevel(id) {
     setCurrentLevel(id);
@@ -57,19 +66,19 @@ export default function Levels() {
 
   return (
     <div className="db-root">
-      <div className="db-grid" />
-      <div className="db-scan" />
+      <div className="db-grid" aria-hidden="true" />
+      <div className="db-scan" aria-hidden="true" />
 
       <header className="db-nav">
         <div className="db-logo">CODE<span>DUEL</span></div>
-        <nav className="db-tabs">
+        <nav className="db-tabs" aria-label="Main">
           <button className="db-tab" onClick={() => navigate("/dashboard")}>Play</button>
-          <button className="db-tab active">Levels</button>
+          <button className="db-tab active" aria-current="page">Levels</button>
           <button className="db-tab" onClick={() => navigate("/create")}>Create room</button>
           <button className="db-tab" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
-          <span className="db-avatar">{name[0].toUpperCase()}</span>
+          <span className="db-avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
           <div className="db-user-text">
             <b>{name}</b>
             <small>LEVEL {String(highest).padStart(2, "0")}</small>
@@ -79,13 +88,13 @@ export default function Levels() {
       </header>
 
       <div className="db-body lv-body">
-        <aside className="db-side">
+        <aside className="db-side" aria-label="Menu">
           <p className="db-kicker-small">OPS / 002</p>
           <h3 className="db-side-title">LEVEL<br />MAP</h3>
 
           <div className="db-side-foot">
             <span>Progress</span>
-            <div className="db-bar">
+            <div className="db-bar" role="progressbar" aria-label="Levels cleared" aria-valuemin={0} aria-valuemax={5} aria-valuenow={cleared}>
               <i style={{ width: `${(cleared / 5) * 100}%` }} />
             </div>
             <small>{cleared} of 5 levels cleared</small>
@@ -99,7 +108,8 @@ export default function Levels() {
             <span>NEXT FIGHT.</span>
           </h1>
 
-          {error && <p className="login-error">{error}</p>}
+          {error && <ErrorBox message={error} onRetry={retry} />}
+          {!progress && !error && <Spinner label="Loading levels..." />}
 
           {levels.map((lv) => {
             const info = LEVEL_INFO[lv.level];
@@ -109,9 +119,11 @@ export default function Levels() {
                 key={lv.level}
                 className={`lv-row ${state} ${selected === lv.level ? "selected" : ""}`}
                 disabled={!lv.unlocked}
+                aria-label={`Level ${lv.level}, ${info.title}, ${state === "done" ? "cleared" : state === "current" ? "next" : "locked"}`}
+                aria-pressed={selected === lv.level}
                 onClick={() => setSelected(lv.level)}
               >
-                <span className="lv-num">{lv.level}</span>
+                <span className="lv-num" aria-hidden="true">{lv.level}</span>
                 <span className="lv-info">
                   <b>{info.title}</b>
                   <small>{info.difficulty} · {info.desc}</small>
@@ -125,7 +137,7 @@ export default function Levels() {
           })}
         </section>
 
-        <aside className="db-mission">
+        <aside className="db-mission" aria-label="Selected level">
           <div className="db-mission-head">
             <span>MISSION SPECIFICATION</span>
             <span className="db-ready">● READY</span>
@@ -133,7 +145,7 @@ export default function Levels() {
 
           {current && (
             <>
-              <div className="db-hex">{String(current.level).padStart(2, "0")}</div>
+              <div className="db-hex" aria-hidden="true">{String(current.level).padStart(2, "0")}</div>
               <h2 className="db-mission-title">Level {current.level}</h2>
               <p className="db-mission-sub">
                 {LEVEL_INFO[current.level].title} · {LEVEL_INFO[current.level].difficulty}
@@ -158,7 +170,7 @@ export default function Levels() {
                 onClick={() => playLevel(current.level)}
               >
                 <span>LET'S PLAY</span>
-                <span className="db-arrow">→</span>
+                <span className="db-arrow" aria-hidden="true">→</span>
               </button>
             </>
           )}

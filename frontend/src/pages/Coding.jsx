@@ -2,6 +2,8 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { getCodingProblem, getCodingProblems, submitCode } from "../api/coding";
 import { getProfile } from "../api/session";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 // Coding Arena: /coding lists problems, /coding/:id opens the editor
 export default function Coding() {
@@ -34,22 +36,28 @@ function ProblemList() {
   const navigate = useNavigate();
   const [problems, setProblems] = useState(null);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    getCodingProblems().then(setProblems).catch((e) => setError(e.message));
-  }, []);
+    setError("");
+    getCodingProblems()
+      .then(setProblems)
+      .catch((e) => setError(e.message));
+  }, [reloadKey]);
 
   return (
     <Shell>
       <h1 className="title">Pick a problem</h1>
       <p className="subtitle">Write a Java program that reads stdin and prints the answer.</p>
 
-      {error && <p className="error">{error}</p>}
-      {!problems && !error && <p className="subtitle">Loading problems...</p>}
+      {error && (
+        <ErrorBox message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+      )}
+      {!problems && !error && <Spinner label="Loading problems..." />}
 
       {problems?.map((p) => (
         <button key={p.id} className="lv-row" onClick={() => navigate(`/coding/${p.id}`)}>
-          <span className="lv-num">{p.id}</span>
+          <span className="lv-num" aria-hidden="true">{p.id}</span>
           <span className="lv-info">
             <b>{p.title}</b>
             <small>{p.testCount} hidden tests</small>
@@ -69,15 +77,17 @@ function Solve({ id }) {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    setError("");
     getCodingProblem(id)
       .then((p) => {
         setProblem(p);
         setCode(p.starterCode);
       })
       .catch((e) => setError(e.message));
-  }, [id]);
+  }, [id, reloadKey]);
 
   async function handleSubmit() {
     setBusy(true);
@@ -108,7 +118,11 @@ function Solve({ id }) {
   if (!problem) {
     return (
       <Shell>
-        {error ? <p className="error">{error}</p> : <p className="subtitle">Loading...</p>}
+        {error ? (
+          <ErrorBox message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+        ) : (
+          <Spinner label="Loading problem..." />
+        )}
       </Shell>
     );
   }
@@ -119,7 +133,9 @@ function Solve({ id }) {
       <p className="subtitle">{problem.points} points · {problem.testCount} hidden tests</p>
       <p className="question">{problem.statement}</p>
 
+      <label className="sr-only" htmlFor="code-editor">Your Java code</label>
       <textarea
+        id="code-editor"
         className="code-editor"
         value={code}
         spellCheck={false}
@@ -134,7 +150,8 @@ function Solve({ id }) {
         </button>
       </div>
 
-      {error && <p className="error">{error}</p>}
+      {busy && <Spinner label="Running your code on hidden tests..." />}
+      {error && <ErrorBox message={error} onRetry={() => setError("")} retryLabel="Dismiss" />}
       {result && <SubmitResult result={result} />}
     </Shell>
   );
@@ -145,7 +162,7 @@ function SubmitResult({ result }) {
   if (result.compileError) {
     return (
       <div className="result-box">
-        <div className="verdict lose">Compile error</div>
+        <div className="verdict lose" role="status">Compile error</div>
         <pre className="result-pre">{result.compileError}</pre>
       </div>
     );
@@ -154,7 +171,7 @@ function SubmitResult({ result }) {
   const allPassed = result.passed === result.total;
   return (
     <div className="result-box">
-      <div className={`verdict ${allPassed ? "win" : "lose"}`}>
+      <div className={`verdict ${allPassed ? "win" : "lose"}`} role="status">
         {result.passed} / {result.total} tests passed · Score {result.score}
       </div>
 
@@ -162,7 +179,7 @@ function SubmitResult({ result }) {
         <div key={r.number} className={`review-card ${r.passed ? "ok" : "bad"}`}>
           <div className="review-top">
             <span className="muted">Test {r.number}</span>
-            <span>{r.passed ? "✓" : "✗"}</span>
+            <span aria-label={r.passed ? "Passed" : "Failed"}>{r.passed ? "✓" : "✗"}</span>
           </div>
           <p className="explain">{r.status}</p>
         </div>

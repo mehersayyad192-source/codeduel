@@ -4,6 +4,8 @@ import { getReview } from "../api/rooms";
 import { getName } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
 import { sfx } from "../voice/sfx";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 function verdictClass(r) {
   if (r.margin === 0) return "tie";
@@ -35,12 +37,14 @@ export default function Result() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [persona, setPersona] = useState("female");
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Retry every 2 seconds while the other player is still playing (409)
   useEffect(() => {
     if (!name) return;
     let cancelled = false;
     let timer;
+    setError("");
 
     async function load() {
       try {
@@ -61,7 +65,7 @@ export default function Result() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [code, name]);
+  }, [code, name, reloadKey]);
 
   // Play the win or lose sound once when the result loads
   useEffect(() => {
@@ -85,8 +89,8 @@ export default function Result() {
     return (
       <div className="page">
         <div className="card">
-          <p className="error">{error}</p>
-          <button className="btn" onClick={() => navigate("/")}>Home</button>
+          <ErrorBox message={error} onRetry={() => setReloadKey((k) => k + 1)} />
+          <button className="btn btn-ghost" onClick={() => navigate("/levels")}>Back to levels</button>
         </div>
       </div>
     );
@@ -97,7 +101,7 @@ export default function Result() {
       <div className="page">
         <div className="card">
           <h1 className="title">Getting result</h1>
-          <p className="subtitle">Waiting for the other player...</p>
+          <Spinner label="Waiting for the other player..." />
         </div>
       </div>
     );
@@ -120,10 +124,15 @@ export default function Result() {
           {result.youName}: {result.you} &nbsp;|&nbsp; {result.rivalName}: {result.rival}
         </p>
 
-        <div className={`verdict ${verdictClass(result)}`}>{verdictText(result)}</div>
+        <div className={`verdict ${verdictClass(result)}`} role="status">{verdictText(result)}</div>
 
         <div className="voice-row">
-          <select className="select" value={persona} onChange={(e) => setPersona(e.target.value)}>
+          <select
+            className="select"
+            aria-label="Voice style"
+            value={persona}
+            onChange={(e) => setPersona(e.target.value)}
+          >
             <option value="female">Female</option>
             <option value="male">Male</option>
             <option value="neutral">Neutral</option>
@@ -136,7 +145,7 @@ export default function Result() {
           <div key={q.position} className={`review-card ${q.isCorrect ? "ok" : "bad"}`}>
             <div className="review-top">
               <span className="muted">Q{q.position} · {q.topic}</span>
-              <span>{q.isCorrect ? "✓" : "✗"}</span>
+              <span aria-label={q.isCorrect ? "Correct" : "Wrong"}>{q.isCorrect ? "✓" : "✗"}</span>
             </div>
             <p className="review-q">{q.text}</p>
             <p>

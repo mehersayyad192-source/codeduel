@@ -4,6 +4,8 @@ import { getProgress, getQuestions, getRoom, submitAnswer } from "../api/rooms";
 import { getName } from "../api/session";
 import { subscribeRoom } from "../api/socket";
 import { sfx } from "../voice/sfx";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 const POLL_MS = 2000; // fallback if the socket is down
 
@@ -17,17 +19,22 @@ export default function Play() {
   const [timeLeft, setTimeLeft] = useState(0);
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const [error, setError] = useState("");
+  const [questionsError, setQuestionsError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [progress, setProgress] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const answeredRef = useRef(false);
 
   const q = questions[index];
 
-  // Load all questions once
+  // Load questions (again when the user presses retry)
   useEffect(() => {
     if (!name) return;
-    getQuestions(code).then(setQuestions).catch((e) => setError(e.message));
-  }, [code, name]);
+    setQuestionsError("");
+    getQuestions(code)
+      .then(setQuestions)
+      .catch((e) => setQuestionsError(e.message));
+  }, [code, name, reloadKey]);
 
   // Reset timer for each new question. Time out sends a skip.
   useEffect(() => {
@@ -38,7 +45,6 @@ export default function Play() {
     const id = setInterval(() => {
       left -= 1;
       setTimeLeft(left);
-      // Tick sound in the last 5 seconds
       if (left <= 5 && left > 0) sfx.tick();
       if (left <= 0) {
         clearInterval(id);
@@ -66,7 +72,6 @@ export default function Play() {
     refreshProgress();
     const id = setInterval(refreshProgress, POLL_MS);
 
-    // Real-time: rival answered, or the match finished
     const stop = subscribeRoom(code, (ev) => {
       if (ev.type === "ANSWER_SUBMITTED") refreshProgress();
       if (ev.type === "MATCH_FINISHED") navigate(`/room/${code}/result`);
@@ -111,14 +116,14 @@ export default function Play() {
         setIndex((i) => i + 1);
       }
     } catch (e) {
+      // Let the player answer again after the error is cleared
       answeredRef.current = false;
-      setError(e.message);
+      setSubmitError(e.message);
     } finally {
       setBusy(false);
     }
   }
 
-  // Builds the rival status line shown in the panel
   function rivalText() {
     const r = progress?.rival;
 
@@ -148,10 +153,15 @@ export default function Play() {
     );
   }
 
-  if (error) {
+  if (questionsError) {
     return (
       <div className="page">
-        <div className="card"><p className="error">{error}</p></div>
+        <div className="card">
+          <ErrorBox
+            message={questionsError}
+            onRetry={() => setReloadKey((k) => k + 1)}
+          />
+        </div>
       </div>
     );
   }
@@ -162,7 +172,7 @@ export default function Play() {
         <div className="card">
           <h1 className="title">All questions done!</h1>
           <p className="subtitle">Waiting for the other player. Result is being prepared...</p>
-          <p className="rival-panel">{rivalText()}</p>
+          <p className="rival-panel" role="status" aria-live="polite">{rivalText()}</p>
         </div>
       </div>
     );
@@ -171,7 +181,9 @@ export default function Play() {
   if (!q) {
     return (
       <div className="page">
-        <div className="card"><p className="subtitle">Loading questions...</p></div>
+        <div className="card">
+          <Spinner label="Loading questions..." />
+        </div>
       </div>
     );
   }
@@ -187,30 +199,51 @@ export default function Play() {
           <span className="muted">{q.topic}</span>
         </div>
 
-        <div className="timer-bar">
+        <div
+          className="timer-bar"
+          role="progressbar"
+          aria-label="Time left for this question"
+          aria-valuemin={0}
+          aria-valuemax={q.timeLimit}
+          aria-valuenow={Math.max(timeLeft, 0)}
+        >
           <div className="timer-fill" style={{ width: `${pct}%` }} />
         </div>
-        <p className="timer-text">{Math.max(timeLeft, 0)}s</p>
+        <p className="timer-text" role="timer">{Math.max(timeLeft, 0)}s</p>
 
-        <p className="rival-panel">{rivalText()}</p>
+        <p className="rival-panel" role="status" aria-live="polite">{rivalText()}</p>
 
         <h2 className="question">{q.text}</h2>
 
-        <div className="options">
+        {submitError && (
+          <ErrorBox
+            message={submitError}
+            retryLabel="Choose again"
+            onRetry={() => setSubmitError("")}
+          />
+        )}
+
+        <div className="options" role="group" aria-label="Answer options">
           {q.options.map((opt, i) => (
             <button
               key={i}
               className="option"
               disabled={busy}
+              aria-label={`Option ${"ABCD"[i]}: ${opt}`}
               onClick={() => send(q, i)}
             >
-              <span className="letter">{"ABCD"[i]}</span>
+              <span className="letter" aria-hidden="true">{"ABCD"[i]}</span>
               {opt}
             </button>
           ))}
         </div>
 
-        <button className="btn btn-ghost" disabled={busy} onClick={() => send(q, null)}>
+        <button
+          className="btn btn-ghost"
+          disabled={busy}
+          aria-label="Skip this question"
+          onClick={() => send(q, null)}
+        >
           Skip
         </button>
       </div>

@@ -2,6 +2,8 @@
 import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 // Titles and difficulty (display only). Scores and unlocks come from the backend.
 const LEVEL_INFO = {
@@ -21,19 +23,26 @@ export default function Dashboard() {
   const [mouse, setMouse] = useState({ x: 50, y: 40 });
   const [selected, setSelected] = useState(1);
   const [joinCode, setJoinCode] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   // Load progress from the backend (player comes from the token)
   useEffect(() => {
     if (!name) return;
+    setError("");
     getPlayerProgress()
       .then((p) => {
         setProgress(p);
         setSelected(p.highestUnlocked);
       })
       .catch((e) => setError(e.message));
-  }, [name]);
+  }, [name, reloadKey]);
 
   if (!name) return <Navigate to="/" replace />;
+
+  function retry() {
+    setError("");
+    setReloadKey((k) => k + 1);
+  }
 
   function handleMove(e) {
     setMouse({
@@ -72,21 +81,22 @@ export default function Dashboard() {
       {/* Background: grid moves opposite to the mouse, glow follows the mouse */}
       <div
         className="db-grid"
+        aria-hidden="true"
         style={{ translate: `${(mouse.x - 50) * -0.3}px ${(mouse.y - 40) * -0.3}px` }}
       />
-      <div className="db-scan" />
-      <div className="db-glow" style={{ left: `${mouse.x}%`, top: `${mouse.y}%` }} />
+      <div className="db-scan" aria-hidden="true" />
+      <div className="db-glow" aria-hidden="true" style={{ left: `${mouse.x}%`, top: `${mouse.y}%` }} />
 
       <header className="db-nav">
         <div className="db-logo">CODE<span>DUEL</span></div>
-        <nav className="db-tabs">
-          <button className="db-tab active">Play</button>
+        <nav className="db-tabs" aria-label="Main">
+          <button className="db-tab active" aria-current="page">Play</button>
           <button className="db-tab" onClick={() => navigate("/levels")}>Levels</button>
           <button className="db-tab" onClick={() => navigate("/create")}>Create room</button>
           <button className="db-tab" onClick={() => navigate("/coding")}>Coding arena</button>
         </nav>
         <div className="db-user">
-          <span className="db-avatar">{name[0].toUpperCase()}</span>
+          <span className="db-avatar" aria-hidden="true">{name[0].toUpperCase()}</span>
           <div className="db-user-text">
             <b>{name}</b>
             <small>LEVEL {String(highest).padStart(2, "0")}</small>
@@ -96,7 +106,7 @@ export default function Dashboard() {
       </header>
 
       <div className="db-body">
-        <aside className="db-side">
+        <aside className="db-side" aria-label="Menu">
           <p className="db-kicker-small">OPS / 001</p>
           <h3 className="db-side-title">SELECT<br />PROTOCOL</h3>
 
@@ -107,7 +117,7 @@ export default function Dashboard() {
 
           <div className="db-side-foot">
             <span>Progress</span>
-            <div className="db-bar">
+            <div className="db-bar" role="progressbar" aria-label="Levels cleared" aria-valuemin={0} aria-valuemax={5} aria-valuenow={cleared}>
               <i style={{ width: `${(cleared / 5) * 100}%` }} />
             </div>
             <small>{cleared} of 5 levels cleared</small>
@@ -124,7 +134,7 @@ export default function Dashboard() {
             Win 2 matches to clear a level. Every cleared level unlocks the next one.
           </p>
 
-          {error && <p className="login-error">{error}</p>}
+          {error && <ErrorBox message={error} onRetry={retry} />}
 
           <div className="db-stats">
             <div><b>{cleared}</b><small>Levels cleared</small></div>
@@ -134,9 +144,10 @@ export default function Dashboard() {
 
           {/* Join with a room code, like Ludo: type the code and enter the room */}
           <div className="join-box">
-            <p className="db-label">JOIN WITH CODE</p>
+            <label className="db-label" htmlFor="join-code">JOIN WITH CODE</label>
             <div className="join-row">
               <input
+                id="join-code"
                 className="login-input join-input"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
@@ -146,7 +157,7 @@ export default function Dashboard() {
               />
               <button className="db-play join-btn" onClick={joinByCode}>
                 <span>JOIN</span>
-                <span className="db-arrow">→</span>
+                <span className="db-arrow" aria-hidden="true">→</span>
               </button>
             </div>
           </div>
@@ -165,15 +176,17 @@ export default function Dashboard() {
           </div>
         </section>
 
-        <aside className="db-mission">
+        <aside className="db-mission" aria-label="Selected level">
           <div className="db-mission-head">
             <span>MISSION SPECIFICATION</span>
             <span className="db-ready">● READY</span>
           </div>
 
+          {!progress && !error && <Spinner label="Loading your progress..." />}
+
           {current && (
             <>
-              <div className="db-hex">{String(current.level).padStart(2, "0")}</div>
+              <div className="db-hex" aria-hidden="true">{String(current.level).padStart(2, "0")}</div>
               <h2 className="db-mission-title">Level {current.level}</h2>
               <p className="db-mission-sub">
                 {LEVEL_INFO[current.level].title} · {LEVEL_INFO[current.level].difficulty}
@@ -192,7 +205,7 @@ export default function Dashboard() {
               </p>
 
               <p className="db-label">SELECT LEVEL</p>
-              <div className="db-levels">
+              <div className="db-levels" role="group" aria-label="Choose a level">
                 {levels.map((l) => {
                   const state = l.cleared ? "done" : l.unlocked ? "current" : "locked";
                   return (
@@ -200,6 +213,7 @@ export default function Dashboard() {
                       key={l.level}
                       className={`db-lv ${state}`}
                       disabled={!l.unlocked}
+                      aria-label={`Level ${l.level}${l.cleared ? ", cleared" : l.unlocked ? "" : ", locked"}`}
                       onClick={() => setSelected(l.level)}
                     >
                       {l.level}
@@ -214,7 +228,7 @@ export default function Dashboard() {
                 onClick={() => playLevel(current.level)}
               >
                 <span>LET'S PLAY</span>
-                <span className="db-arrow">→</span>
+                <span className="db-arrow" aria-hidden="true">→</span>
               </button>
             </>
           )}

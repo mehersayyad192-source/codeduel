@@ -1522,3 +1522,80 @@ body::after {
   width: auto;
   padding: 14px 22px;
 }
+/* ---------- C1: Accessibility ---------- */
+
+/* Screen-reader-only text (visible to assistive tech, hidden on screen) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Clear keyboard focus ring (mouse clicks do not show it) */
+:focus-visible {
+  outline: 3px solid var(--accent2);
+  outline-offset: 3px;
+}
+
+/* Reduced motion: the OS setting turns off animations and background motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .db-grid,
+  .db-glow {
+    translate: none !important;
+  }
+}
+
+/* ---------- C2: Loading and error states ---------- */
+
+.spinner-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 18px 0;
+  color: var(--muted);
+}
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: var(--accent2);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-box {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(244, 114, 182, 0.4);
+  background: rgba(244, 114, 182, 0.08);
+  text-align: center;
+}
+
+.error-text {
+  margin: 0 0 10px;
+  color: var(--danger);
+}
+
+.error-retry {
+  width: auto;
+  padding: 8px 18px;
+  margin-top: 0;
+}

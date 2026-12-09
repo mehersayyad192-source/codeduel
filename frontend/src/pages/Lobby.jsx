@@ -3,6 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getRoom, joinRoom, startRoom } from "../api/rooms";
 import { getName, getProfile, saveName } from "../api/session";
 import { subscribeRoom } from "../api/socket";
+import ErrorBox from "../components/ErrorBox";
+import Spinner from "../components/Spinner";
 
 const POLL_MS = 2000; // fallback if the socket is down
 
@@ -16,6 +18,7 @@ export default function Lobby() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const inviteLink = `${window.location.origin}/room/${code}`;
   const waText = `Chalo CodeDuel khelte hain! 1v1 MCQ battle, skills prove karo. Join karo: ${inviteLink}`;
@@ -29,6 +32,7 @@ export default function Lobby() {
       try {
         const data = await getRoom(code);
         if (cancelled) return;
+        setError("");
         setRoom(data);
         if (data.status === "IN_PROGRESS") navigate(`/room/${code}/play`);
         if (data.status === "FINISHED") navigate(`/room/${code}/result`);
@@ -50,7 +54,12 @@ export default function Lobby() {
       clearInterval(id);
       stop();
     };
-  }, [code, navigate]);
+  }, [code, navigate, reloadKey]);
+
+  function retry() {
+    setError("");
+    setReloadKey((k) => k + 1);
+  }
 
   // Joining uses the logged-in name from the token; the server rejects duplicates
   async function handleJoin() {
@@ -109,7 +118,7 @@ export default function Lobby() {
           <button className="btn" onClick={handleJoin} disabled={busy}>
             {busy ? "Joining..." : "Join room"}
           </button>
-          {error && <p className="error">{error}</p>}
+          {error && <ErrorBox message={error} onRetry={retry} />}
         </div>
       </div>
     );
@@ -123,14 +132,16 @@ export default function Lobby() {
           {players.length < maxPlayers ? "Waiting for the other player" : "Everyone is ready"}
         </p>
 
-        <div className="code-box">{code}</div>
+        <div className="code-box" aria-label={`Room code ${code}`}>{code}</div>
 
         <div className="status">
-          <span className="dot" />
-          <span>{room ? `Status: ${room.status}` : "Loading room..."}</span>
+          <span className="dot" aria-hidden="true" />
+          <span role="status">{room ? `Status: ${room.status}` : "Loading room..."}</span>
         </div>
 
-        <ul className="slots">
+        {!room && !error && <Spinner label="Loading room..." />}
+
+        <ul className="slots" aria-label="Players in this room">
           {Array.from({ length: maxPlayers }).map((_, i) =>
             players[i] ? (
               <li key={i} className="slot">
@@ -147,8 +158,8 @@ export default function Lobby() {
         {isJoined && (
           <>
             <div className="invite-row">
-              <input className="input" value={inviteLink} readOnly />
-              <button className="btn btn-ghost" onClick={copyLink}>
+              <input className="input" value={inviteLink} readOnly aria-label="Invite link" />
+              <button className="btn btn-ghost" onClick={copyLink} aria-label="Copy invite link">
                 {copied ? "Copied!" : "Copy"}
               </button>
             </div>
@@ -164,7 +175,7 @@ export default function Lobby() {
           </button>
         )}
 
-        {error && <p className="error">{error}</p>}
+        {error && <ErrorBox message={error} onRetry={retry} />}
       </div>
     </div>
   );
