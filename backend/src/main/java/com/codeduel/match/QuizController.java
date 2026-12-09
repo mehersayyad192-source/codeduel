@@ -1,9 +1,9 @@
  package com.codeduel.match;
 
+import com.codeduel.realtime.RoomEventPublisher;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,9 +14,11 @@ import java.util.List;
 public class QuizController {
 
     private final QuizService quizService;
+    private final RoomEventPublisher events;
 
-    public QuizController(QuizService quizService) {
+    public QuizController(QuizService quizService, RoomEventPublisher events) {
         this.quizService = quizService;
+        this.events = events;
     }
 
     // Only the answer is sent. The player is the logged-in user.
@@ -38,6 +40,7 @@ public class QuizController {
             @Valid @RequestBody SubmitAnswerRequest request) {
         boolean finished = quizService.submitAnswer(
                 code, auth.getName(), request.position(), request.selectedOption());
+        events.publish(code, finished ? "MATCH_FINISHED" : "ANSWER_SUBMITTED");
         return new SubmitAnswerResponse(finished);
     }
 

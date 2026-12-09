@@ -1,8 +1,6 @@
  package com.codeduel.auth;
 
 import com.codeduel.security.RateLimitFilter;
-
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -25,11 +23,10 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-
-        @Bean
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
-            ObjectProvider<RateLimitFilter> rateLimitFilter) throws Exception {
+            RateLimitFilter rateLimitFilter) throws Exception {
         http
             // Stateless API: tokens in the header, so no CSRF and no session
             .csrf(csrf -> csrf.disable())
@@ -37,21 +34,20 @@ public class SecurityConfig {
             // Security headers: strict CSP, no framing, no referrer leak
             .headers(h -> h
                 .contentSecurityPolicy(csp -> csp.policyDirectives(
-                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"))
+                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:"))
                 .frameOptions(f -> f.deny())
                 .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
             // Missing or wrong token gives 401 (not a login redirect)
             .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .authorizeHttpRequests(auth -> auth
-                // Open: register, login, health check, error page, Swagger docs
+                // Open: register, login, health check, error page, Swagger docs, WebSocket handshake
                 .requestMatchers("/api/auth/**", "/actuator/health", "/error").permitAll()
-                                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/ws", "/ws/**").permitAll()
                 // Everything else (rooms, quiz, progress, coding) needs a valid token
                 .anyRequest().authenticated())
-                       .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
-        rateLimitFilter.ifAvailable(f -> http.addFilterBefore(f, UsernamePasswordAuthenticationFilter.class));
+            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(rateLimitFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
-    
     }
 }

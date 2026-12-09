@@ -53,6 +53,11 @@
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-actuator</artifactId>
 </dependency>
+<!-- WebSocket with STOMP messaging -->
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-websocket</artifactId>
+</dependency>
 
 <!-- Swagger UI and OpenAPI docs -->
 <dependency>

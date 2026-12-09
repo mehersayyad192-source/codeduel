@@ -2,7 +2,10 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { getProgress, getQuestions, getRoom, submitAnswer } from "../api/rooms";
 import { getName } from "../api/session";
+import { subscribeRoom } from "../api/socket";
 import { sfx } from "../voice/sfx";
+
+const POLL_MS = 2000; // fallback if the socket is down
 
 export default function Play() {
   const { code } = useParams();
@@ -46,27 +49,37 @@ export default function Play() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, questions]);
 
-  // Poll rival progress every 2 seconds
+  // Rival progress: now, on every socket event, and by polling as a fallback
   useEffect(() => {
     if (!name) return;
     let cancelled = false;
-    async function poll() {
+
+    async function refreshProgress() {
       try {
         const p = await getProgress(code);
         if (!cancelled) setProgress(p);
       } catch {
-        // Network glitch, next poll will retry
+        // Network glitch, next refresh will retry
       }
     }
-    poll();
-    const id = setInterval(poll, 2000);
+
+    refreshProgress();
+    const id = setInterval(refreshProgress, POLL_MS);
+
+    // Real-time: rival answered, or the match finished
+    const stop = subscribeRoom(code, (ev) => {
+      if (ev.type === "ANSWER_SUBMITTED") refreshProgress();
+      if (ev.type === "MATCH_FINISHED") navigate(`/room/${code}/result`);
+    });
+
     return () => {
       cancelled = true;
       clearInterval(id);
+      stop();
     };
-  }, [code, name]);
+  }, [code, name, navigate]);
 
-  // After all questions, wait until the room is FINISHED
+  // After all questions, wait until the room is FINISHED (fallback if the socket missed it)
   useEffect(() => {
     if (!waiting) return;
     const id = setInterval(async () => {

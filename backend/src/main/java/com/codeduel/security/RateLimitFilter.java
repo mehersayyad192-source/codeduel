@@ -1,15 +1,13 @@
  package com.codeduel.security;
+
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.context.annotation.Profile;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
@@ -19,22 +17,24 @@ import java.util.concurrent.ConcurrentHashMap;
 
 // Limits requests per client IP. Login and register are strict (brute-force protection).
 // Answers and room creation have their own limits. Everything else uses a general limit.
-
 @Component
-@org.springframework.context.annotation.Profile("!test")
 public class RateLimitFilter extends OncePerRequestFilter {
-// public class RateLimitFilter extends OncePerRequestFilter {
+
+    // Turned off in tests (they send many requests from one IP)
     @Value("${ratelimit.enabled:true}")
     private boolean enabled;
+
     private final Map<String, Bucket> buckets = new ConcurrentHashMap<>();
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
-                         if (!enabled) {
+
+        if (!enabled) {
             chain.doFilter(req, res);
             return;
         }
+
         String path = req.getRequestURI();
         String kind = kindOf(path);
         if (kind == null) {

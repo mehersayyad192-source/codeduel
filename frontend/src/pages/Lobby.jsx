@@ -2,8 +2,9 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { getRoom, joinRoom, startRoom } from "../api/rooms";
 import { getName, getProfile, saveName } from "../api/session";
+import { subscribeRoom } from "../api/socket";
 
-const POLL_MS = 2000;
+const POLL_MS = 2000; // fallback if the socket is down
 
 export default function Lobby() {
   const { code } = useParams();
@@ -20,10 +21,11 @@ export default function Lobby() {
   const waText = `Chalo CodeDuel khelte hain! 1v1 MCQ battle, skills prove karo. Join karo: ${inviteLink}`;
   const waLink = `https://wa.me/?text=${encodeURIComponent(waText)}`;
 
-  // Room status polling (both players)
+  // Room state: fetched now, on every socket event, and by polling as a fallback
   useEffect(() => {
     let cancelled = false;
-    async function poll() {
+
+    async function refresh() {
       try {
         const data = await getRoom(code);
         if (cancelled) return;
@@ -34,11 +36,19 @@ export default function Lobby() {
         if (!cancelled) setError(e.message);
       }
     }
-    poll();
-    const id = setInterval(poll, POLL_MS);
+
+    refresh();
+    const id = setInterval(refresh, POLL_MS);
+
+    // Real-time: update at once when someone joins or the match starts
+    const stop = subscribeRoom(code, (ev) => {
+      if (ev.type === "PLAYER_JOINED" || ev.type === "MATCH_STARTED") refresh();
+    });
+
     return () => {
       cancelled = true;
       clearInterval(id);
+      stop();
     };
   }, [code, navigate]);
 
@@ -51,7 +61,7 @@ export default function Lobby() {
       saveName(code, profile);
       setMyName(profile);
     } catch (e) {
-      // Already in the room (for example, joined from this tab before): just continue
+      // Already in the room: just continue
       if (e.status === 409 && room?.players?.some((p) => p.name === profile)) {
         saveName(code, profile);
         setMyName(profile);
