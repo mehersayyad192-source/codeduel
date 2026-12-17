@@ -1599,3 +1599,84 @@ body::after {
   padding: 8px 18px;
   margin-top: 0;
 }
+/* ---------- Language dropdown (Coding Arena) ---------- */
+.select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-width: 220px;
+  padding: 10px 40px 10px 14px;
+  margin: 6px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background-color: rgba(15, 12, 35, 0.9);
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent2) 50%),
+    linear-gradient(135deg, var(--accent2) 50%, transparent 50%);
+  background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  color: #e9e6ff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.select:hover {
+  border-color: var(--accent2);
+}
+.select:focus {
+  outline: none;
+  border-color: var(--accent2);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.2);
+}
+.select option {
+  background: #14102b;
+  color: #e9e6ff;
+}
+/* ---------- Back button on Coding Arena (compact, neon) ---------- */
+.play-head .btn-ghost {
+  width: auto;
+  min-width: 0;
+  padding: 8px 16px;
+  margin: 0;
+  font-size: 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--accent2);
+  letter-spacing: 0.04em;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.play-head .btn-ghost:hover {
+  background: rgba(34, 211, 238, 0.18);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.35);
+  transform: translateY(-1px);
+}
+/* ---------- Music toggle (fixed bottom-left, on every page) ---------- */
+.music-toggle {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 8px 14px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 92, 246, 0.5);
+  background: rgba(15, 12, 35, 0.85);
+  color: var(--text);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.music-toggle:hover {
+  border-color: var(--accent2);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+}
+.music-toggle[aria-pressed="false"] {
+  opacity: 0.6;
+}

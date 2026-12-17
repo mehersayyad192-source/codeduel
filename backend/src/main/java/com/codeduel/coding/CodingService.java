@@ -1,5 +1,4 @@
- 
-package com.codeduel.coding;
+ package com.codeduel.coding;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,7 +30,7 @@ public class CodingService {
     public record ProblemSummary(Long id, String title, int points, int testCount) {}
 
     public record ProblemView(Long id, String title, String statement, String starterCode,
-            int points, int testCount) {}
+            String starterCodeJs, int points, int testCount) {}
 
     // Hidden tests: only the number and status are shown, never the expected output
     public record TestResult(int number, boolean passed, String status) {}
@@ -53,16 +52,17 @@ public class CodingService {
     public ProblemView getProblem(Long id) {
         CodingProblem p = findOrThrow(id);
         return new ProblemView(p.getId(), p.getTitle(), p.getStatement(), p.getStarterCode(),
-                p.getPoints(), p.getTests().size());
+                p.getStarterCodeJs(), p.getPoints(), p.getTests().size());
     }
 
     // ---------- Submit: run every hidden test through Judge0 ----------
 
-    public SubmitResponse submit(Long id, String code) {
+    public SubmitResponse submit(Long id, String code, String language) {
         if (code.length() > MAX_CODE_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code is too long");
         }
 
+        Judge0Client.Language lang = Judge0Client.Language.from(language);
         CodingProblem problem = findOrThrow(id);
         List<CodingTestCase> tests = problem.getTests();
         List<TestResult> results = new ArrayList<>();
@@ -72,7 +72,7 @@ public class CodingService {
             CodingTestCase test = tests.get(i);
             Judge0Client.RunResult run;
             try {
-                run = judge0.run(code, test.getInput());
+                run = judge0.run(code, test.getInput(), lang);
             } catch (RestClientException | IllegalStateException e) {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "Code runner is not reachable. Try again in a moment.");

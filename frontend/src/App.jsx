@@ -9,6 +9,7 @@ import Play from "./pages/Play";
 import Result from "./pages/Result";
 import Particles from "./components/Particles";
 import Interactions from "./components/Interactions";
+import MusicToggle from "./components/MusicToggle";
 import { getProfile } from "./api/session";
 
 // Pages that need a logged-in profile
@@ -21,6 +22,7 @@ export default function App() {
     <>
       <Particles />
       <Interactions />
+      <MusicToggle />
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/dashboard" element={<RequireLogin><Dashboard /></RequireLogin>} />

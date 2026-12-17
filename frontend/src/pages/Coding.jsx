@@ -5,6 +5,11 @@ import { getProfile } from "../api/session";
 import ErrorBox from "../components/ErrorBox";
 import Spinner from "../components/Spinner";
 
+const LANGUAGES = [
+  { value: "JAVA", label: "Java" },
+  { value: "JAVASCRIPT", label: "JavaScript (Node.js)" },
+];
+
 // Coding Arena: /coding lists problems, /coding/:id opens the editor
 export default function Coding() {
   const { id } = useParams();
@@ -48,7 +53,7 @@ function ProblemList() {
   return (
     <Shell>
       <h1 className="title">Pick a problem</h1>
-      <p className="subtitle">Write a Java program that reads stdin and prints the answer.</p>
+      <p className="subtitle">Write a program that reads stdin and prints the answer. Java or JavaScript.</p>
 
       {error && (
         <ErrorBox message={error} onRetry={() => setReloadKey((k) => k + 1)} />
@@ -73,6 +78,7 @@ function ProblemList() {
 function Solve({ id }) {
   const navigate = useNavigate();
   const [problem, setProblem] = useState(null);
+  const [language, setLanguage] = useState("JAVA");
   const [code, setCode] = useState("");
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -89,12 +95,21 @@ function Solve({ id }) {
       .catch((e) => setError(e.message));
   }, [id, reloadKey]);
 
+  // Changing the language loads that language's starter code
+  function changeLanguage(next) {
+    setLanguage(next);
+    setResult(null);
+    if (problem) {
+      setCode(next === "JAVASCRIPT" ? problem.starterCodeJs : problem.starterCode);
+    }
+  }
+
   async function handleSubmit() {
     setBusy(true);
     setError("");
     setResult(null);
     try {
-      setResult(await submitCode(id, code));
+      setResult(await submitCode(id, code, language));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -133,7 +148,19 @@ function Solve({ id }) {
       <p className="subtitle">{problem.points} points · {problem.testCount} hidden tests</p>
       <p className="question">{problem.statement}</p>
 
-      <label className="sr-only" htmlFor="code-editor">Your Java code</label>
+      <label className="db-label" htmlFor="lang-select">LANGUAGE</label>
+      <select
+        id="lang-select"
+        className="select"
+        value={language}
+        onChange={(e) => changeLanguage(e.target.value)}
+      >
+        {LANGUAGES.map((l) => (
+          <option key={l.value} value={l.value}>{l.label}</option>
+        ))}
+      </select>
+
+      <label className="sr-only" htmlFor="code-editor">Your code</label>
       <textarea
         id="code-editor"
         className="code-editor"

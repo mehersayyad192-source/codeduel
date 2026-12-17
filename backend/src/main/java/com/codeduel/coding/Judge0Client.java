@@ -1,5 +1,4 @@
- 
-package com.codeduel.coding;
+ package com.codeduel.coding;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -16,20 +15,21 @@ public class Judge0Client {
     // Judge0 status id for compile error
     static final int STATUS_COMPILE_ERROR = 6;
 
-    private final RestClient client;
-    private final int languageId;
+    // Judge0 language ids (CE): Java 62, JavaScript (Node.js) 63
+    static final int JAVA_ID = 62;
+    static final int JAVASCRIPT_ID = 63;
 
-    public Judge0Client(@Value("${judge0.url:https://ce.judge0.com}") String baseUrl,
-            @Value("${judge0.language-id:62}") int languageId) {
+    private final RestClient client;
+
+    public Judge0Client(@Value("${judge0.url:https://ce.judge0.com}") String baseUrl) {
         this.client = RestClient.builder().baseUrl(baseUrl).build();
-        this.languageId = languageId;
     }
 
-    // Runs the code once with the given stdin and returns Judge0's result
-    public RunResult run(String sourceCode, String stdin) {
+    // Runs the code once with the given stdin in the given language
+    public RunResult run(String sourceCode, String stdin, Language language) {
         Map<String, Object> body = Map.of(
                 "source_code", sourceCode,
-                "language_id", languageId,
+                "language_id", language.judge0Id(),
                 "stdin", stdin);
 
         Map<String, Object> json = client.post()
@@ -58,6 +58,30 @@ public class Judge0Client {
     private static String text(Map<String, Object> json, String key) {
         Object v = json.get(key);
         return v == null ? "" : v.toString();
+    }
+
+    public enum Language {
+        JAVA(JAVA_ID),
+        JAVASCRIPT(JAVASCRIPT_ID);
+
+        private final int id;
+
+        Language(int id) {
+            this.id = id;
+        }
+
+        public int judge0Id() {
+            return id;
+        }
+
+        // Parses "JAVA" or "JAVASCRIPT" from the request (case-insensitive). Defaults to Java.
+        public static Language from(String value) {
+            if (value == null || value.isBlank()) return JAVA;
+            return switch (value.trim().toUpperCase()) {
+                case "JAVASCRIPT", "JS" -> JAVASCRIPT;
+                default -> JAVA;
+            };
+        }
     }
 
     public record RunResult(int statusId, String stdout, String stderr, String compileOutput) {

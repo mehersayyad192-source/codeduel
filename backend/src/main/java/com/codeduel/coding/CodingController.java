@@ -17,24 +17,22 @@ public class CodingController {
         this.codingService = codingService;
     }
 
-    public record SubmitRequest(@NotBlank @Size(max = 8000) String code) {}
+    // language: "JAVA" or "JAVASCRIPT" (default JAVA)
+    public record SubmitRequest(@NotBlank @Size(max = 8000) String code, String language) {}
 
-    // All problems (no hidden tests)
     @GetMapping("/problems")
     public List<CodingService.ProblemSummary> list() {
         return codingService.listProblems();
     }
 
-    // One problem: statement and starter code
     @GetMapping("/problems/{id}")
     public CodingService.ProblemView get(@PathVariable Long id) {
         return codingService.getProblem(id);
     }
 
-    // Judge the code against all hidden tests
     @PostMapping("/problems/{id}/submit")
     public CodingService.SubmitResponse submit(@PathVariable Long id,
             @Valid @RequestBody SubmitRequest request) {
-        return codingService.submit(id, request.code());
+        return codingService.submit(id, request.code(), request.language());
     }
 }
