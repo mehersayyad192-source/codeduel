@@ -72,18 +72,41 @@ abstract class ApiTestBase {
 
         return code;
     }
-
-    // Submits one answer as the token's player. Returns the HTTP status code.
+                             // Submits one answer as the token's player. Returns the HTTP status code.
+    // On a failure the server's response is printed, so the cause shows in the log.
     int submit(String code, String token, int position, int option) {
-        return RestAssured.given()
+        io.restassured.response.Response r = RestAssured.given()
             .contentType(ContentType.JSON)
             .header("Authorization", bearer(token))
             .body("{\"position\":" + position + ",\"selectedOption\":" + option + "}")
         .when()
             .post("/api/rooms/" + code + "/answers")
         .then()
-            .extract().statusCode();
+            .extract().response();
+
+        if (r.statusCode() != 200) {
+            System.out.println("SUBMIT FAILED position=" + position
+                    + " option=" + option + " status=" + r.statusCode() + " body=" + r.asString());
+        }
+        return r.statusCode();
     }
+
+    // Submits one answer as the token's player. Returns the HTTP status code.
+    // int submit(String code, String token, int position, int option) {
+    //     return RestAssured.given()
+    //         .contentType(ContentType.JSON)
+    //         .header("Authorization", bearer(token))
+    //         .body("{\"position\":" + position + ",\"selectedOption\":" + option + "}")
+    //     .when()
+    //         .post("/api/rooms/" + code + "/answers")
+    //     .then()
+    //         .extract().statusCode();
+    // }
+              
+
+           
+
+
 
     // Plain GET with a token. Returns status and body.
     // Plain HttpURLConnection is used for GET because RestAssured GET gave NullPointerException here.

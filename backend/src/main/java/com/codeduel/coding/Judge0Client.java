@@ -5,6 +5,7 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 import java.util.Map;
 
@@ -12,12 +13,12 @@ import java.util.Map;
 @Component
 public class Judge0Client {
 
-    // Judge0 status id for compile error
     static final int STATUS_COMPILE_ERROR = 6;
-
-    // Judge0 language ids (CE): Java 62, JavaScript (Node.js) 63
     static final int JAVA_ID = 62;
     static final int JAVASCRIPT_ID = 63;
+
+    // Public Judge0 can rate-limit. Retry with a short wait before giving up.
+    private static final int MAX_ATTEMPTS = 3;
 
     private final RestClient client;
 
@@ -25,8 +26,20 @@ public class Judge0Client {
         this.client = RestClient.builder().baseUrl(baseUrl).build();
     }
 
-    // Runs the code once with the given stdin in the given language
     public RunResult run(String sourceCode, String stdin, Language language) {
+        RestClientException last = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                return send(sourceCode, stdin, language);
+            } catch (RestClientException e) {
+                last = e;
+                pause(attempt * 800L);
+            }
+        }
+        throw new IllegalStateException("Code runner is busy. Please try again.", last);
+    }
+
+    private RunResult send(String sourceCode, String stdin, Language language) {
         Map<String, Object> body = Map.of(
                 "source_code", sourceCode,
                 "language_id", language.judge0Id(),
@@ -55,6 +68,14 @@ public class Judge0Client {
                 text(json, "compile_output"));
     }
 
+    private static void pause(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     private static String text(Map<String, Object> json, String key) {
         Object v = json.get(key);
         return v == null ? "" : v.toString();
@@ -74,7 +95,6 @@ public class Judge0Client {
             return id;
         }
 
-        // Parses "JAVA" or "JAVASCRIPT" from the request (case-insensitive). Defaults to Java.
         public static Language from(String value) {
             if (value == null || value.isBlank()) return JAVA;
             return switch (value.trim().toUpperCase()) {

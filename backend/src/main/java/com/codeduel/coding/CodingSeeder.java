@@ -4,9 +4,11 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import org.springframework.core.annotation.Order;
 
 // Seeds 4 coding problems once (only when the table is empty)
 @Component
+@Order(1)
 public class CodingSeeder implements CommandLineRunner {
 
     private static final String STARTER_JAVA = """
