@@ -1,11 +1,12 @@
  # CodeDuel
 
-Real-time 1v1 quiz and coding battle. Two players join with an invite link, answer 10 MCQs per level, win 2 matches to clear a level, and solve Java problems in the Coding Arena.
+Real-time 1v1 quiz and coding battle. Two players join with a room code, answer 10 MCQs per level, win 2 matches to clear a level, and solve Java problems in the Coding Arena.
 
 ![CI](https://github.com/mehersayyad192-source/codeduel/actions/workflows/ci.yml/badge.svg)
 
-- **Live demo:** https://YOUR-APP.vercel.app
-- **Demo video:** https://youtu.be/YOUR-VIDEO-ID
+- **Live demo:** https://codeduel-chi.vercel.app
+- **Backend API:** https://codeduel-xppn.onrender.com (health: `/actuator/health`, docs: `/swagger-ui.html`)
+- **Demo video:** (link)
 
 ## Features
 
