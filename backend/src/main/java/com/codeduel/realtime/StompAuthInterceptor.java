@@ -42,7 +42,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         if (StompCommand.CONNECT.equals(acc.getCommand())) {
             String header = acc.getFirstNativeHeader("Authorization");
             String name = (header != null && header.startsWith("Bearer "))
-                    ? jwtService.verify(header.substring(7))
+                    ? jwtService.verifyName(header.substring(7))
                     : null;
             if (name == null) {
                 throw new IllegalArgumentException("Login required to connect");
