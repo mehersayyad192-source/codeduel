@@ -10,7 +10,7 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
-// Creates and checks JWT tokens. The player name is stored in the "sub" claim.
+// Creates and checks JWT tokens. Name is in "sub", token version in "ver".
 @Service
 public class JwtService {
 
@@ -19,31 +19,35 @@ public class JwtService {
     private final SecretKey key;
 
     public JwtService(@Value("${jwt.secret}") String secret) {
-        // HS256 needs at least 256 bits (32 bytes) of secret
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    public String createToken(String name) {
+    public String createToken(String name, int tokenVersion) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(name)
+                .claim("ver", tokenVersion)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + TTL_MS))
                 .signWith(key)
                 .compact();
     }
 
-    // Returns the player name if the token is valid, otherwise null
-    public String verify(String token) {
+    // Returns the claims if the signature and expiry are valid, otherwise null
+    public Claims parse(String token) {
         try {
-            Claims claims = Jwts.parser()
+            return Jwts.parser()
                     .verifyWith(key)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            return claims.getSubject();
         } catch (Exception e) {
             return null;
         }
+    }
+
+    public String verifyName(String token) {
+        Claims c = parse(token);
+        return c == null ? null : c.getSubject();
     }
 }
