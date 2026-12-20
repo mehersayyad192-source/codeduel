@@ -1,6 +1,7 @@
  import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
+import { logoutOnServer } from "../api/auth";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
 import ErrorBox from "../components/ErrorBox";
 import Spinner from "../components/Spinner";
@@ -66,7 +67,9 @@ export default function Dashboard() {
     navigate(`/room/${code}`);
   }
 
-  function logout() {
+  // Revoke tokens on the server, then clear this tab's session
+  async function logout() {
+    await logoutOnServer();
     clearProfile();
     navigate("/", { replace: true });
   }
@@ -78,7 +81,6 @@ export default function Dashboard() {
 
   return (
     <div className="db-root" onMouseMove={handleMove}>
-      {/* Background: grid moves opposite to the mouse, glow follows the mouse */}
       <div
         className="db-grid"
         aria-hidden="true"
@@ -142,7 +144,6 @@ export default function Dashboard() {
             <div><b>10</b><small>Questions per match</small></div>
           </div>
 
-          {/* Join with a room code, like Ludo: type the code and enter the room */}
           <div className="join-box">
             <label className="db-label" htmlFor="join-code">JOIN WITH CODE</label>
             <div className="join-row">
@@ -222,11 +223,7 @@ export default function Dashboard() {
                 })}
               </div>
 
-              <button
-                className="db-play"
-                disabled={!current.unlocked}
-                onClick={() => playLevel(current.level)}
-              >
+              <button className="db-play" disabled={!current.unlocked} onClick={() => playLevel(current.level)}>
                 <span>LET'S PLAY</span>
                 <span className="db-arrow" aria-hidden="true">→</span>
               </button>

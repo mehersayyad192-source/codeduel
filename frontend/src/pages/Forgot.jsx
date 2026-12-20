@@ -1,4 +1,4 @@
-import { useState } from "react";
+ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API = "/api/auth";
@@ -22,11 +22,13 @@ export default function Forgot() {
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.message || "Something went wrong");
+    if (!res.ok) {
+      throw new Error(data.message || `Request failed (${res.status}). Please try again.`);
+    }
     return data;
   }
 
-  // Step A: find which channels this account has, then send the code
+  // Step A: find which channels this account has
   async function findAccount() {
     setBusy(true);
     setError("");
@@ -36,7 +38,7 @@ export default function Forgot() {
       if (!clean) throw new Error("Enter your name");
       const opts = await post("reset-options", { name: clean });
       if (!opts.email && !opts.phone) {
-        throw new Error("This account has no email or phone saved. Ask the admin or create a new account.");
+        throw new Error("This account has no email or phone saved. Create a new account with an email.");
       }
       setOptions(opts);
       setChannel(opts.email ? "EMAIL" : "PHONE");
@@ -47,12 +49,13 @@ export default function Forgot() {
     }
   }
 
+  // Step A2: send the code to the chosen channel
   async function sendCode() {
     setBusy(true);
     setError("");
     try {
       const data = await post("forgot", { name: name.trim(), channel });
-      setMessage(data.message);
+      setMessage(data.message + " Check your inbox and Spam folder.");
       setStep("reset");
     } catch (e) {
       setError(e.message);
@@ -61,6 +64,7 @@ export default function Forgot() {
     }
   }
 
+  // Step B: set the new password with the code
   async function resetPw() {
     setBusy(true);
     setError("");
@@ -175,6 +179,7 @@ export default function Forgot() {
                 <span>{busy ? "SAVING..." : "RESET PASSWORD"}</span>
                 <span className="db-arrow">→</span>
               </button>
+              <p className="login-sub">Use the latest code only. It expires in 10 minutes.</p>
             </>
           )}
 

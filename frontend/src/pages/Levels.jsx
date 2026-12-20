@@ -1,6 +1,7 @@
  import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getPlayerProgress } from "../api/rooms";
+import { logoutOnServer } from "../api/auth";
 import { clearProfile, getProfile, setCurrentLevel } from "../api/session";
 import ErrorBox from "../components/ErrorBox";
 import Spinner from "../components/Spinner";
@@ -23,7 +24,6 @@ export default function Levels() {
   const [selected, setSelected] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
 
-  // Load levels, scores and unlocks from the backend (player comes from the token)
   useEffect(() => {
     if (!name) return;
     setError("");
@@ -47,7 +47,9 @@ export default function Levels() {
     navigate("/create");
   }
 
-  function logout() {
+  // Revoke tokens on the server, then clear this tab's session
+  async function logout() {
+    await logoutOnServer();
     clearProfile();
     navigate("/", { replace: true });
   }
@@ -164,11 +166,7 @@ export default function Levels() {
                   : `Win ${2 - current.playerWins} more match${2 - current.playerWins === 1 ? "" : "es"} to clear this level.`}
               </p>
 
-              <button
-                className="db-play"
-                disabled={!current.unlocked}
-                onClick={() => playLevel(current.level)}
-              >
+              <button className="db-play" disabled={!current.unlocked} onClick={() => playLevel(current.level)}>
                 <span>LET'S PLAY</span>
                 <span className="db-arrow" aria-hidden="true">→</span>
               </button>
