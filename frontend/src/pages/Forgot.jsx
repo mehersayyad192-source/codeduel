@@ -1,7 +1,8 @@
- import { useState } from "react";
+ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API = "/api/auth";
+const RESEND_SECONDS = 60;
 
 export default function Forgot() {
   const navigate = useNavigate();
@@ -14,6 +15,14 @@ export default function Forgot() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  // Counts down the resend timer, one second at a time
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(id);
+  }, [cooldown]);
 
   async function post(url, body) {
     const res = await fetch(`${API}/${url}`, {
@@ -49,14 +58,17 @@ export default function Forgot() {
     }
   }
 
-  // Step A2: send the code to the chosen channel
-  async function sendCode() {
+  // Sends (or resends) the code. Resend reuses the same name and channel.
+  async function sendCode(isResend = false) {
     setBusy(true);
     setError("");
     try {
       const data = await post("forgot", { name: name.trim(), channel });
       setMessage(data.message + " Check your inbox and Spam folder.");
+      setCode("");
       setStep("reset");
+      setCooldown(RESEND_SECONDS);
+      if (isResend) setMessage("A new code was sent. Only the latest code works. Check Spam too.");
     } catch (e) {
       setError(e.message);
     } finally {
@@ -64,10 +76,18 @@ export default function Forgot() {
     }
   }
 
-  // Step B: set the new password with the code
+  // Step B: set the new password with the code (checks before calling the server)
   async function resetPw() {
-    setBusy(true);
     setError("");
+    if (!/^[0-9]{6}$/.test(code.trim())) {
+      setError("Enter the 6-digit code from the email.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setError("New password must be at least 6 characters.");
+      return;
+    }
+    setBusy(true);
     try {
       const data = await post("reset", { name: name.trim(), code: code.trim(), newPassword });
       setMessage(data.message);
@@ -77,6 +97,15 @@ export default function Forgot() {
     } finally {
       setBusy(false);
     }
+  }
+
+  function goBackToName() {
+    setStep("name");
+    setOptions(null);
+    setCode("");
+    setNewPassword("");
+    setMessage("");
+    setError("");
   }
 
   return (
@@ -99,6 +128,7 @@ export default function Forgot() {
                 id="fname"
                 className="login-input"
                 value={name}
+                autoComplete="off"
                 onChange={(e) => { setName(e.target.value); setOptions(null); }}
                 placeholder="your player name"
                 maxLength={20}
@@ -140,7 +170,7 @@ export default function Forgot() {
                   {channel === "PHONE" && (
                     <p className="login-sub">Phone SMS is coming soon. Choose Email for now.</p>
                   )}
-                  <button className="db-play login-btn" onClick={sendCode} disabled={busy}>
+                  <button className="db-play login-btn" onClick={() => sendCode(false)} disabled={busy}>
                     <span>{busy ? "SENDING..." : "SEND CODE"}</span>
                     <span className="db-arrow">→</span>
                   </button>
@@ -152,11 +182,13 @@ export default function Forgot() {
           {step === "reset" && (
             <>
               {message && <p className="login-sub">{message}</p>}
+
               <label className="db-label" htmlFor="fcode">6-DIGIT CODE</label>
               <input
                 id="fcode"
-                className="login-input"
+                className="login-input code-input"
                 inputMode="numeric"
+                autoComplete="one-time-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                 placeholder="123456"
@@ -169,6 +201,7 @@ export default function Forgot() {
                 id="fnewpw"
                 type="password"
                 className="login-input"
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 6 characters"
@@ -179,6 +212,19 @@ export default function Forgot() {
                 <span>{busy ? "SAVING..." : "RESET PASSWORD"}</span>
                 <span className="db-arrow">→</span>
               </button>
+
+              <button
+                className="db-logout login-switch resend-btn"
+                onClick={() => sendCode(true)}
+                disabled={busy || cooldown > 0}
+              >
+                {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+              </button>
+
+              <button className="db-logout login-switch" onClick={goBackToName} disabled={busy}>
+                Change account or channel
+              </button>
+
               <p className="login-sub">Use the latest code only. It expires in 10 minutes.</p>
             </>
           )}

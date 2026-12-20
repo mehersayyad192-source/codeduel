@@ -1699,3 +1699,109 @@ body::after {
   border-color: var(--accent2);
   box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
 }
+/* ---------- Forms: autofill, text shadow, transitions, hover ---------- */
+
+/* Browser autofill was painting inputs white. Keep them dark with light text. */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus,
+.login-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #14102b inset !important;
+  -webkit-text-fill-color: #e9e6ff !important;
+  caret-color: #e9e6ff;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Inputs: smooth focus glow */
+.login-input {
+  transition: border-color 0.25s, box-shadow 0.25s, background 0.25s, transform 0.2s;
+}
+.login-input:focus {
+  outline: none;
+  border-color: var(--accent2);
+  background: rgba(20, 16, 43, 0.95);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.18), 0 0 22px rgba(139, 92, 246, 0.35);
+  transform: translateY(-1px);
+}
+.login-input::placeholder {
+  color: rgba(233, 230, 255, 0.45);
+}
+
+/* Titles: text shadow so they pop on the grid */
+.login-title,
+.login-brand,
+.lv-title,
+.db-title {
+  text-shadow: 0 0 22px rgba(139, 92, 246, 0.45), 0 4px 0 rgba(0, 0, 0, 0.45);
+}
+.login-sub,
+.db-lead {
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* Entry animation for every form card */
+@keyframes formRise {
+  from { opacity: 0; transform: translateY(18px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.login-wrap {
+  animation: formRise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Form cards: soft lift and glow on hover (tilt still works on top of this) */
+.login-box,
+.card {
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.login-box:hover,
+.card:hover {
+  box-shadow: 0 24px 60px rgba(139, 92, 246, 0.35), 0 0 0 1px rgba(34, 211, 238, 0.25);
+}
+
+/* Buttons: lift, glow and press effect */
+.db-play,
+.btn,
+.login-switch,
+.db-logout,
+.contact-opt,
+.resend-btn {
+  transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+}
+.db-play:hover:not(:disabled),
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(139, 92, 246, 0.45);
+}
+.login-switch:hover:not(:disabled),
+.db-logout:hover:not(:disabled),
+.contact-opt:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--accent2);
+  box-shadow: 0 0 16px rgba(34, 211, 238, 0.3);
+}
+.db-play:active:not(:disabled),
+.btn:active:not(:disabled),
+.login-switch:active:not(:disabled),
+.contact-opt:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.db-play:disabled,
+.btn:disabled,
+.resend-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Resend button: a little more visible than the other secondary buttons */
+.resend-btn {
+  color: var(--accent2);
+  border-color: rgba(34, 211, 238, 0.4);
+}
+
+/* Code box: big, spaced digits */
+.code-input {
+  letter-spacing: 0.4em;
+  font-size: 1.3rem;
+  text-align: center;
+  font-family: ui-monospace, Consolas, monospace;
+}
