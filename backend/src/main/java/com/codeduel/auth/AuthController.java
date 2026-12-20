@@ -36,17 +36,19 @@ public class AuthController {
         this.resets = resets;
     }
 
-    // email is optional at login; it is saved only when registering
+    // Register: give an email or a phone (or both). Login ignores these fields.
     public record Credentials(
             @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name,
             @NotBlank @Size(min = 6, max = 72, message = "Password must be 6 to 72 characters") String password,
-            @Email @Size(max = 120) String email
+            @Email @Size(max = 120) String email,
+            @Pattern(regexp = "^\\+?[0-9]{8,15}$", message = "Phone: 8 to 15 digits, country code optional") String phone
     ) {}
 
     public record AuthResponse(String name, String token) {}
 
-    public record NameOnly(
-            @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name
+    public record ForgotRequest(
+            @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name,
+            @Pattern(regexp = "^(EMAIL|PHONE)$", message = "Channel must be EMAIL or PHONE") String channel
     ) {}
 
     public record ResetRequest(
@@ -55,14 +57,22 @@ public class AuthController {
             @NotBlank @Size(min = 6, max = 72, message = "Password must be 6 to 72 characters") String newPassword
     ) {}
 
+    public record NameOnly(
+            @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name
+    ) {}
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody Credentials req) {
         if (users.existsByName(req.name())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This name is already taken");
         }
-        String email = req.email() == null || req.email().isBlank() ? null : req.email().trim();
-        AppUser user = users.save(new AppUser(req.name(), encoder.encode(req.password()), email));
+        String email = blankToNull(req.email());
+        String phone = blankToNull(req.phone());
+        if (email == null && phone == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give an email or a phone number for password reset");
+        }
+        AppUser user = users.save(new AppUser(req.name(), encoder.encode(req.password()), email, phone));
         return new AuthResponse(user.getName(), jwtService.createToken(user.getName(), user.getTokenVersion()));
     }
 
@@ -86,11 +96,20 @@ public class AuthController {
         users.save(user);
     }
 
-    // Always the same answer, so it does not reveal whether a name exists
+    // Which channels this account has (so the Forgot page can show only those)
+    @PostMapping("/reset-options")
+    public Map<String, Boolean> resetOptions(@Valid @RequestBody NameOnly req) {
+        return Map.of(
+                "email", resets.hasEmail(req.name()),
+                "phone", resets.hasPhone(req.name()));
+    }
+
+    // Same answer whether or not the name or channel exists
     @PostMapping("/forgot")
-    public Map<String, String> forgot(@Valid @RequestBody NameOnly req) {
-        resets.requestCode(req.name());
-        return Map.of("message", "If this account has an email, a 6-digit code has been sent.");
+    public Map<String, String> forgot(@Valid @RequestBody ForgotRequest req) {
+        String channel = req.channel() == null ? "EMAIL" : req.channel();
+        resets.requestCode(req.name(), channel);
+        return Map.of("message", "If this account has that contact saved, a 6-digit code has been sent.");
     }
 
     @PostMapping("/reset")
@@ -102,5 +121,9 @@ public class AuthController {
         }
         events.log("PASSWORD_RESET", req.name(), "");
         return Map.of("message", "Password changed. Please log in again.");
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 }

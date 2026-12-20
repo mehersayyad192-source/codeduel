@@ -1,5 +1,6 @@
  import { Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
+import Forgot from "./pages/Forgot";
 import Dashboard from "./pages/Dashboard";
 import Levels from "./pages/Levels";
 import Home from "./pages/Home";
@@ -12,7 +13,6 @@ import Interactions from "./components/Interactions";
 import MusicToggle from "./components/MusicToggle";
 import { getProfile } from "./api/session";
 
-// Pages that need a logged-in profile
 function RequireLogin({ children }) {
   return getProfile() ? children : <Navigate to="/" replace />;
 }
@@ -25,6 +25,7 @@ export default function App() {
       <MusicToggle />
       <Routes>
         <Route path="/" element={<Login />} />
+        <Route path="/forgot" element={<Forgot />} />
         <Route path="/dashboard" element={<RequireLogin><Dashboard /></RequireLogin>} />
         <Route path="/levels" element={<RequireLogin><Levels /></RequireLogin>} />
         <Route path="/create" element={<RequireLogin><Home /></RequireLogin>} />

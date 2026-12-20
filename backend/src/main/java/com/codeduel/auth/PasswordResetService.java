@@ -18,36 +18,49 @@ public class PasswordResetService {
     private final PasswordResetOtpRepository otps;
     private final PasswordEncoder encoder;
     private final MailService mail;
+    private final SmsService sms;
     private final SecureRandom random = new SecureRandom();
 
     public PasswordResetService(AppUserRepository users, PasswordResetOtpRepository otps,
-            PasswordEncoder encoder, MailService mail) {
+            PasswordEncoder encoder, MailService mail, SmsService sms) {
         this.users = users;
         this.otps = otps;
         this.encoder = encoder;
         this.mail = mail;
+        this.sms = sms;
     }
 
-    // Creates a new 6-digit code and emails it. Does nothing for unknown names or users without email
-    // (the controller answers the same way either way, so names cannot be guessed).
+    // Sends a code to the chosen channel. Does nothing if that channel is not saved on the account.
+    // The controller answers the same way either way, so names and channels cannot be guessed.
     @Transactional
-    public void requestCode(String name) {
+    public void requestCode(String name, String channel) {
         users.findByName(name).ifPresent(user -> {
-            String email = user.getEmail();
-            if (email == null || email.isBlank()) {
-                return;
-            }
             String code = String.format("%06d", random.nextInt(1_000_000));
-            otps.deleteByUserName(name);
-            otps.save(new PasswordResetOtp(name, encoder.encode(code), Instant.now().plus(TTL)));
-            mail.send(email, "CodeDuel password reset",
-                    "Your code is " + code + ". It is valid for 10 minutes.\n"
-                    + "If you did not ask for this, you can ignore this email.");
+            String text = "Your CodeDuel reset code is " + code + ". It is valid for 10 minutes.";
+
+            if ("PHONE".equalsIgnoreCase(channel)) {
+                if (user.getPhone() == null || user.getPhone().isBlank()) return;
+                saveCode(name, code);
+                sms.send(user.getPhone(), text);
+            } else {
+                if (user.getEmail() == null || user.getEmail().isBlank()) return;
+                saveCode(name, code);
+                mail.send(user.getEmail(), "CodeDuel password reset",
+                        text + "\nIf you did not ask for this, you can ignore this email.");
+            }
         });
     }
 
+    // Which channels this account can use (shown on the Forgot page)
+    public boolean hasEmail(String name) {
+        return users.findByName(name).map(u -> u.getEmail() != null && !u.getEmail().isBlank()).orElse(false);
+    }
+
+    public boolean hasPhone(String name) {
+        return users.findByName(name).map(u -> u.getPhone() != null && !u.getPhone().isBlank()).orElse(false);
+    }
+
     // Returns true if the password was changed. Returns false for a wrong, expired or used-up code.
-    // Returns normally (no exception) so that a wrong attempt is saved to the database.
     @Transactional
     public boolean resetPassword(String name, String code, String newPassword) {
         PasswordResetOtp otp = otps.findTopByUserNameOrderByIdDesc(name).orElse(null);
@@ -67,5 +80,11 @@ public class PasswordResetService {
         users.save(user);
         otps.deleteByUserName(name);
         return true;
+    }
+
+    // Keeps only the newest code for this user
+    private void saveCode(String name, String code) {
+        otps.deleteByUserName(name);
+        otps.save(new PasswordResetOtp(name, encoder.encode(code), Instant.now().plus(TTL)));
     }
 }

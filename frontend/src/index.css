@@ -1680,3 +1680,22 @@ body::after {
 .music-toggle[aria-pressed="false"] {
   opacity: 0.6;
 }
+/* ---------- Email / phone choice on Login and Forgot ---------- */
+.contact-choice {
+  display: flex;
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+.contact-opt {
+  flex: 1;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(15, 12, 35, 0.6);
+  color: var(--text);
+  cursor: pointer;
+}
+.contact-opt.on {
+  border-color: var(--accent2);
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.35);
+}

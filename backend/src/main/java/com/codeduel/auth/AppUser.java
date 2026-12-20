@@ -20,9 +20,13 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
-    // Optional. Needed only for password reset emails.
+    // Optional. Used for password reset by email.
     @Column(length = 120)
     private String email;
+
+    // Optional. Used for password reset by phone (SMS). Stored as digits with country code.
+    @Column(length = 20)
+    private String phone;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -34,10 +38,11 @@ public class AppUser {
         // For JPA
     }
 
-    public AppUser(String name, String passwordHash, String email) {
+    public AppUser(String name, String passwordHash, String email, String phone) {
         this.name = name;
         this.passwordHash = passwordHash;
         this.email = email;
+        this.phone = phone;
         this.createdAt = Instant.now();
         this.tokenVersion = 0;
     }
@@ -46,10 +51,10 @@ public class AppUser {
     public String getName() { return name; }
     public String getPasswordHash() { return passwordHash; }
     public String getEmail() { return email; }
+    public String getPhone() { return phone; }
     public Instant getCreatedAt() { return createdAt; }
     public int getTokenVersion() { return tokenVersion; }
 
-    // Bumps the version: every token issued before this becomes invalid
     public void revokeTokens() {
         this.tokenVersion++;
     }
