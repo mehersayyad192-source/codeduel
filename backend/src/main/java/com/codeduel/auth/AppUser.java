@@ -6,6 +6,7 @@ import java.time.Instant;
 
 // A registered player. Password is stored only as a bcrypt hash.
 // token_version rises on logout or password change, which invalidates older tokens.
+// email_verified becomes true only after the player enters the code sent to the email.
 @Entity
 @Table(name = "app_users")
 public class AppUser {
@@ -20,13 +21,14 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
-    // Optional. Used for password reset by email.
     @Column(length = 120)
     private String email;
 
-    // Optional. Used for password reset by phone (SMS). Stored as digits with country code.
     @Column(length = 20)
     private String phone;
+
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -43,6 +45,7 @@ public class AppUser {
         this.passwordHash = passwordHash;
         this.email = email;
         this.phone = phone;
+        this.emailVerified = false;
         this.createdAt = Instant.now();
         this.tokenVersion = 0;
     }
@@ -52,8 +55,13 @@ public class AppUser {
     public String getPasswordHash() { return passwordHash; }
     public String getEmail() { return email; }
     public String getPhone() { return phone; }
+    public boolean isEmailVerified() { return emailVerified; }
     public Instant getCreatedAt() { return createdAt; }
     public int getTokenVersion() { return tokenVersion; }
+
+    public void markEmailVerified() {
+        this.emailVerified = true;
+    }
 
     public void revokeTokens() {
         this.tokenVersion++;

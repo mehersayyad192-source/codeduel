@@ -14,9 +14,11 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
@@ -24,6 +26,7 @@ public class QuizService {
 
     private static final int BASE_POINTS = 10;
     private static final int GRACE_SECONDS = 2;
+    private static final int QUESTIONS_PER_MATCH = 10;
 
     private final RoomService roomService;
     private final QuestionRepository questionRepository;
@@ -66,7 +69,7 @@ public class QuizService {
             RivalProgress rival) {
     }
 
-    // ---------- Questions (only this room's level, without correct answer) ----------
+    // ---------- Questions (this room's set, without correct answer) ----------
 
     @Transactional(readOnly = true)
     public List<QuestionView> getQuestions(String code) {
@@ -74,10 +77,14 @@ public class QuizService {
         if (room.getStatus() == RoomStatus.WAITING) {
             throw conflict("Match has not started yet");
         }
-        return levelQuestions(room).stream()
-                .map(q -> new QuestionView(q.getSortOrder(), q.getTopic(), q.getLevel().name(),
-                        q.getText(), q.getOptions(), q.getTimeLimitSec()))
-                .toList();
+        List<Question> questions = levelQuestions(room);
+        List<QuestionView> views = new ArrayList<>();
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
+            views.add(new QuestionView(i + 1, q.getTopic(), q.getLevel().name(),
+                    q.getText(), q.getOptions(), q.getTimeLimitSec()));
+        }
+        return views;
     }
 
     // ---------- Answer submit + server scoring ----------
@@ -127,7 +134,6 @@ public class QuizService {
     }
 
     // Called once when the match finishes. Winner gets +1 win, loser gets +1 rival win.
-    // room.winnerRecorded stops the same match from being counted twice.
     private void recordLevelResult(Room room) {
         if (room.isWinnerRecorded()) {
             return;
@@ -144,7 +150,6 @@ public class QuizService {
         int s1 = totalPoints(all, p1);
         int s2 = totalPoints(all, p2);
 
-        // Equal score: nobody gets a win, so nothing is recorded as a win
         if (s1 == s2) {
             room.setWinnerRecorded(true);
             return;
@@ -255,13 +260,15 @@ public class QuizService {
         List<Question> questions = levelQuestions(room);
         List<QuestionReview> reviews = new ArrayList<>();
 
-        for (Question q : questions) {
-            Answer mineAnswer = mine.get(q.getSortOrder());
+        for (int i = 0; i < questions.size(); i++) {
+            Question q = questions.get(i);
+            int position = i + 1;
+            Answer mineAnswer = mine.get(position);
             Integer yourAnswer = mineAnswer == null ? null : mineAnswer.getSelectedOption();
             boolean isCorrect = mineAnswer != null && mineAnswer.isCorrect();
 
             reviews.add(new QuestionReview(
-                    q.getSortOrder(), q.getTopic(), q.getText(), q.getOptions(),
+                    position, q.getTopic(), q.getText(), q.getOptions(),
                     yourAnswer, q.getCorrectOption(), isCorrect, q.getExplanation()));
         }
 
@@ -273,9 +280,16 @@ public class QuizService {
 
     // ---------- Helpers ----------
 
-    // The 10 questions for this room's level, in order
+    // The 10 questions for this room: picked at random from the level's bank.
+    // The seed is the room code, so both players in one room get the same 10 in the same order.
     private List<Question> levelQuestions(Room room) {
-        return questionRepository.findByLevelNumberOrderBySortOrderAsc(room.getLevel());
+        List<Question> bank = new ArrayList<>(
+                questionRepository.findByLevelNumberOrderBySortOrderAsc(room.getLevel()));
+        if (bank.size() <= QUESTIONS_PER_MATCH) {
+            return bank;
+        }
+        Collections.shuffle(bank, new Random(room.getCode().hashCode()));
+        return new ArrayList<>(bank.subList(0, QUESTIONS_PER_MATCH));
     }
 
     private int totalPoints(List<Answer> answers, String player) {

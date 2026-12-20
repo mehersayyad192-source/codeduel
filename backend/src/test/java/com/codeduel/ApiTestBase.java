@@ -1,8 +1,11 @@
-package com.codeduel;
+ package com.codeduel;
 
+import com.codeduel.auth.AppUser;
+import com.codeduel.auth.AppUserRepository;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
 import java.io.InputStream;
@@ -18,21 +21,31 @@ abstract class ApiTestBase {
     @LocalServerPort
     int port;
 
+    @Autowired
+    AppUserRepository users;
+
     @BeforeEach
     void setUp() {
         RestAssured.baseURI = "http://localhost";
         RestAssured.port = port;
     }
 
-    // Creates the account (409 if it already exists is fine), then logs in and returns the token
+    // Creates the account (409 if it exists is fine), marks its email verified
+    // (tests cannot read the mailed code), then logs in and returns the token
     String token(String name) {
         RestAssured.given()
             .contentType(ContentType.JSON)
-            .body("{\"name\":\"" + name + "\",\"password\":\"" + PASSWORD + "\"}")
+            .body("{\"name\":\"" + name + "\",\"password\":\"" + PASSWORD
+                    + "\",\"email\":\"" + name + "@test.com\"}")
         .when()
             .post("/api/auth/register")
         .then()
             .extract().statusCode();
+
+        users.findByName(name).ifPresent(u -> {
+            u.markEmailVerified();
+            users.save(u);
+        });
 
         return RestAssured.given()
             .contentType(ContentType.JSON)
@@ -72,8 +85,8 @@ abstract class ApiTestBase {
 
         return code;
     }
-                             // Submits one answer as the token's player. Returns the HTTP status code.
-    // On a failure the server's response is printed, so the cause shows in the log.
+
+    // Submits one answer as the token's player. Prints the failure body if the status is not 200.
     int submit(String code, String token, int position, int option) {
         io.restassured.response.Response r = RestAssured.given()
             .contentType(ContentType.JSON)
@@ -91,25 +104,7 @@ abstract class ApiTestBase {
         return r.statusCode();
     }
 
-    // Submits one answer as the token's player. Returns the HTTP status code.
-    // int submit(String code, String token, int position, int option) {
-    //     return RestAssured.given()
-    //         .contentType(ContentType.JSON)
-    //         .header("Authorization", bearer(token))
-    //         .body("{\"position\":" + position + ",\"selectedOption\":" + option + "}")
-    //     .when()
-    //         .post("/api/rooms/" + code + "/answers")
-    //     .then()
-    //         .extract().statusCode();
-    // }
-              
-
-           
-
-
-
     // Plain GET with a token. Returns status and body.
-    // Plain HttpURLConnection is used for GET because RestAssured GET gave NullPointerException here.
     Result get(String path, String token) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL("http://localhost:" + port + path).openConnection();
         conn.setRequestMethod("GET");

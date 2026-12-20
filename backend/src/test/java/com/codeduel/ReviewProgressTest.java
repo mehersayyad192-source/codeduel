@@ -5,7 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
-// Review (409 before finish, 200 with winner after) and progress (answer counts, rival status)
+// Review (409 before finish, 200 after) and progress (answer counts, rival status).
+// Questions are picked at random per room, so tests check structure, not which option is right.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ReviewProgressTest extends ApiTestBase {
@@ -21,15 +22,13 @@ class ReviewProgressTest extends ApiTestBase {
     }
 
     @Test
-    void review_afterFinish_returns200WithWinner() throws Exception {
+    void review_afterFinish_returns200WithNames() throws Exception {
         String riya = token("riya_test");
         String aman = token("aman_test");
         String code = startMatch(riya, aman);
 
-        // Riya answers all 10 (some correct), Aman answers all 10 wrong
-        int[] correct = {0, 1, 1, 1, 1, 1, 0, 1, 1, 1};
         for (int i = 1; i <= 10; i++) {
-            Assertions.assertEquals(200, submit(code, riya, i, correct[i - 1]));
+            Assertions.assertEquals(200, submit(code, riya, i, 0));
         }
         for (int i = 1; i <= 10; i++) {
             Assertions.assertEquals(200, submit(code, aman, i, 3));
@@ -39,7 +38,7 @@ class ReviewProgressTest extends ApiTestBase {
         Assertions.assertEquals(200, res.status());
         Assertions.assertTrue(res.body().contains("\"youName\":\"riya_test\""));
         Assertions.assertTrue(res.body().contains("\"rivalName\":\"aman_test\""));
-        Assertions.assertTrue(res.body().contains("\"youWon\":true"));
+        Assertions.assertTrue(res.body().contains("\"youWon\":"));
     }
 
     @Test
@@ -66,13 +65,12 @@ class ReviewProgressTest extends ApiTestBase {
         String aman = token("aman_test");
         String code = startMatch(riya, aman);
 
-        // Aman answers Q1 wrong
         Assertions.assertEquals(200, submit(code, aman, 1, 3));
 
         Result res = get("/api/rooms/" + code + "/progress", riya);
         Assertions.assertEquals(200, res.status());
         Assertions.assertTrue(res.body().contains("\"rivalAnswered\":1"));
         Assertions.assertTrue(res.body().contains("\"lastPosition\":1"));
-        Assertions.assertTrue(res.body().contains("\"lastCorrect\":false"));
+        Assertions.assertTrue(res.body().contains("\"lastCorrect\":"));
     }
 }

@@ -26,17 +26,19 @@ public class AuthController {
     private final JwtService jwtService;
     private final SecurityEventService events;
     private final PasswordResetService resets;
+    private final VerificationService verification;
 
     public AuthController(AppUserRepository users, PasswordEncoder encoder, JwtService jwtService,
-            SecurityEventService events, PasswordResetService resets) {
+            SecurityEventService events, PasswordResetService resets, VerificationService verification) {
         this.users = users;
         this.encoder = encoder;
         this.jwtService = jwtService;
         this.events = events;
         this.resets = resets;
+        this.verification = verification;
     }
 
-    // Register: give an email or a phone (or both). Login ignores these fields.
+    // Login uses name and password. Register also needs an email (phone is optional extra).
     public record Credentials(
             @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name,
             @NotBlank @Size(min = 6, max = 72, message = "Password must be 6 to 72 characters") String password,
@@ -57,23 +59,47 @@ public class AuthController {
             @NotBlank @Size(min = 6, max = 72, message = "Password must be 6 to 72 characters") String newPassword
     ) {}
 
+    public record VerifyRequest(
+            @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name,
+            @NotBlank @Pattern(regexp = "^[0-9]{6}$", message = "Code must be 6 digits") String code
+    ) {}
+
     public record NameOnly(
             @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name
     ) {}
 
+    // Account is created unverified. No token yet: the player must verify the email first.
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse register(@Valid @RequestBody Credentials req) {
+    public Map<String, String> register(@Valid @RequestBody Credentials req) {
         if (users.existsByName(req.name())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This name is already taken");
         }
         String email = blankToNull(req.email());
-        String phone = blankToNull(req.phone());
-        if (email == null && phone == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give an email or a phone number for password reset");
+        if (email == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter an email. It is used to verify your account and reset your password.");
         }
-        AppUser user = users.save(new AppUser(req.name(), encoder.encode(req.password()), email, phone));
-        return new AuthResponse(user.getName(), jwtService.createToken(user.getName(), user.getTokenVersion()));
+        AppUser user = users.save(new AppUser(req.name(), encoder.encode(req.password()), email,
+                blankToNull(req.phone())));
+        verification.sendCode(user);
+        return Map.of("name", user.getName(),
+                "message", "We sent a 6-digit code to your email. Enter it to finish sign up.");
+    }
+
+    @PostMapping("/verify-email")
+    public Map<String, String> verifyEmail(@Valid @RequestBody VerifyRequest req) {
+        if (!verification.verify(req.name(), req.code())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code");
+        }
+        return Map.of("message", "Email verified. You can log in now.");
+    }
+
+    // Same answer whether or not the account exists or is already verified
+    @PostMapping("/resend-verification")
+    public Map<String, String> resendVerification(@Valid @RequestBody NameOnly req) {
+        verification.resend(req.name());
+        return Map.of("message", "If this account needs verification, a new code has been sent.");
     }
 
     @PostMapping("/login")
@@ -82,6 +108,10 @@ public class AuthController {
         if (user == null || !encoder.matches(req.password(), user.getPasswordHash())) {
             events.log("LOGIN_FAILED", req.name(), "");
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Wrong name or password");
+        }
+        if (!user.isEmailVerified()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Verify your email first. Enter the code we sent you.");
         }
         events.log("LOGIN_OK", req.name(), "");
         return new AuthResponse(user.getName(), jwtService.createToken(user.getName(), user.getTokenVersion()));
@@ -96,7 +126,6 @@ public class AuthController {
         users.save(user);
     }
 
-    // Which channels this account has (so the Forgot page can show only those)
     @PostMapping("/reset-options")
     public Map<String, Boolean> resetOptions(@Valid @RequestBody NameOnly req) {
         return Map.of(
@@ -104,7 +133,6 @@ public class AuthController {
                 "phone", resets.hasPhone(req.name()));
     }
 
-    // Same answer whether or not the name or channel exists
     @PostMapping("/forgot")
     public Map<String, String> forgot(@Valid @RequestBody ForgotRequest req) {
         String channel = req.channel() == null ? "EMAIL" : req.channel();
