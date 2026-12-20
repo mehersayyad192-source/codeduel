@@ -41,7 +41,8 @@ function tone(freq, dur = 0.15, delay = 0, type = "sine", volume = 0.3) {
 }
 
 export const sfx = {
-  hover: () => tone(1500, 0.05, 0, "sine", 0.15),
+  // hover: () => tone(1500, 0.05, 0, "sine", 0.15),
+    hover: () => tone(1500, 0.06, 0, "sine", 0.35),
   click: () => tone(660, 0.1, 0, "square", 0.25),
   back: () => {
     tone(480, 0.12, 0, "triangle", 0.3);

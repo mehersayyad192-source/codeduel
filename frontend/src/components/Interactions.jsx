@@ -1,6 +1,10 @@
  import { useEffect } from "react";
 import { sfx, unlockAudio } from "../voice/sfx";
 
+// Every element that should make a hover sound (buttons, cards, rows, nav tabs)
+const HOVER_SELECTOR =
+  "button, a, .db-card, .lv-row, .db-lv, .db-proto, .db-tab, .option, .contact-opt, .join-box, .create-row";
+
 const TILT_SELECTOR =
   ".db-card, .db-mission, .db-side, .lv-row, .create-row, .level-card, .stat-card, .login-box";
 
@@ -11,7 +15,8 @@ function reduceMotion() {
 
 // Global interactions for every page:
 // - audio unlock on the first click or key press
-// - hover sound and click sound
+// - hover sound when the pointer ENTERS an interactive element (not on every child)
+// - click sound on any button
 // - 3D tilt and glow (skipped when reduced motion is on)
 export default function Interactions() {
   useEffect(() => {
@@ -23,15 +28,21 @@ export default function Interactions() {
       document.removeEventListener("keydown", onFirstGesture);
     }
 
-    function onOver(e) {
-      const el = e.target.closest(
-        "button, .db-card, .lv-row, .db-lv, .db-proto, .db-tab, .option"
-      );
-      if (el && el !== lastHovered) {
-        lastHovered = el;
-        sfx.hover();
+    // Fires once per entry. Moving between children of the same card does not retrigger.
+    function onEnter(e) {
+      const el = e.target.closest(HOVER_SELECTOR);
+      if (!el || el === lastHovered) return;
+      if (e.relatedTarget && el.contains(e.relatedTarget)) return;
+      lastHovered = el;
+      sfx.hover();
+    }
+
+    // Leaving the element clears it, so the next entry plays the sound again
+    function onLeave(e) {
+      const el = e.target.closest(HOVER_SELECTOR);
+      if (el && !el.contains(e.relatedTarget)) {
+        lastHovered = null;
       }
-      if (!el) lastHovered = null;
     }
 
     function onClick(e) {
@@ -64,25 +75,28 @@ export default function Interactions() {
       card.style.setProperty("--my", `${(y / rect.height) * 100}%`);
     }
 
-    function onOut(e) {
+    function onTiltOut(e) {
       const card = e.target.closest(TILT_SELECTOR);
       if (card && !card.contains(e.relatedTarget)) {
         card.style.transform = "";
       }
     }
 
+    // Capture phase (true) so the listeners see every element, even ones that stop propagation
     document.addEventListener("pointerdown", onFirstGesture);
     document.addEventListener("keydown", onFirstGesture);
-    document.addEventListener("mouseover", onOver);
+    document.addEventListener("pointerover", onEnter, true);
+    document.addEventListener("pointerout", onLeave, true);
     document.addEventListener("mousemove", onMove);
-    document.addEventListener("mouseout", onOut);
+    document.addEventListener("mouseout", onTiltOut);
     document.addEventListener("click", onClick);
     return () => {
       document.removeEventListener("pointerdown", onFirstGesture);
       document.removeEventListener("keydown", onFirstGesture);
-      document.removeEventListener("mouseover", onOver);
+      document.removeEventListener("pointerover", onEnter, true);
+      document.removeEventListener("pointerout", onLeave, true);
       document.removeEventListener("mousemove", onMove);
-      document.removeEventListener("mouseout", onOut);
+      document.removeEventListener("mouseout", onTiltOut);
       document.removeEventListener("click", onClick);
     };
   }, []);
