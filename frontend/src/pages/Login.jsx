@@ -110,7 +110,8 @@ export default function Login() {
         setError(r.data.message || (r.status === 401 ? "Wrong name or password" : "Something went wrong"));
         return;
       }
-      saveProfile(r.data.name, r.data.token);
+      // saveProfile(r.data.name, r.data.token);
+            saveProfile(r.data.name, r.data.token, r.data.refreshToken);
       navigate("/dashboard", { replace: true });
     } catch {
       setError("Cannot reach the server. Is the backend running?");
@@ -143,6 +144,7 @@ export default function Login() {
 
   function onKey(e) {
     if (e.key === "Enter") submit();
+          
   }
 
   const subtitle = {

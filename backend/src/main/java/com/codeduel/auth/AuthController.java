@@ -27,15 +27,18 @@ public class AuthController {
     private final SecurityEventService events;
     private final PasswordResetService resets;
     private final VerificationService verification;
+    private final RefreshTokenService refreshTokens;
 
     public AuthController(AppUserRepository users, PasswordEncoder encoder, JwtService jwtService,
-            SecurityEventService events, PasswordResetService resets, VerificationService verification) {
+            SecurityEventService events, PasswordResetService resets, VerificationService verification,
+            RefreshTokenService refreshTokens) {
         this.users = users;
         this.encoder = encoder;
         this.jwtService = jwtService;
         this.events = events;
         this.resets = resets;
         this.verification = verification;
+        this.refreshTokens = refreshTokens;
     }
 
     // Login uses name and password. Register also needs an email (phone is optional extra).
@@ -46,7 +49,9 @@ public class AuthController {
             @Pattern(regexp = "^\\+?[0-9]{8,15}$", message = "Phone: 8 to 15 digits, country code optional") String phone
     ) {}
 
-    public record AuthResponse(String name, String token) {}
+    public record AuthResponse(String name, String token, String refreshToken) {}
+
+    public record RefreshRequest(@NotBlank String refreshToken) {}
 
     public record ForgotRequest(
             @NotBlank @Pattern(regexp = NAME_RULE, message = "Name: 3-20 letters, digits or _") String name,
@@ -114,16 +119,38 @@ public class AuthController {
                     "Verify your email first. Enter the code we sent you.");
         }
         events.log("LOGIN_OK", req.name(), "");
-        return new AuthResponse(user.getName(), jwtService.createToken(user.getName(), user.getTokenVersion()));
+        return session(user);
     }
 
+    // Exchanges a refresh token for a new access token and a new refresh token (rotation)
+    @PostMapping("/refresh")
+    @Transactional
+    public AuthResponse refresh(@Valid @RequestBody RefreshRequest req) {
+        RefreshTokenService.Rotation rotation = refreshTokens.rotate(req.refreshToken());
+        if (rotation == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Session expired. Log in again.");
+        }
+        AppUser user = users.findByName(rotation.userName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Log in again"));
+        return new AuthResponse(user.getName(),
+                jwtService.createToken(user.getName(), user.getTokenVersion()),
+                rotation.newRefreshToken());
+    }
+
+    // Revokes the access tokens (token_version) and every refresh token of this player
     @PostMapping("/logout")
     @Transactional
     public void logout(Authentication auth) {
-        AppUser user = users.findByName(auth.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Login required"));
+        if (auth == null) {
+            return; // no token sent, nothing to revoke
+        }
+        AppUser user = users.findByName(auth.getName()).orElse(null);
+        if (user == null) {
+            return;
+        }
         user.revokeTokens();
         users.save(user);
+        refreshTokens.revokeAll(user.getName());
     }
 
     @PostMapping("/reset-options")
@@ -141,14 +168,22 @@ public class AuthController {
     }
 
     @PostMapping("/reset")
+    @Transactional
     public Map<String, String> reset(@Valid @RequestBody ResetRequest req) {
         boolean ok = resets.resetPassword(req.name(), req.code(), req.newPassword());
         if (!ok) {
             events.log("RESET_FAILED", req.name(), "");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired code");
         }
+        refreshTokens.revokeAll(req.name()); // new password: every old session ends
         events.log("PASSWORD_RESET", req.name(), "");
         return Map.of("message", "Password changed. Please log in again.");
+    }
+
+    private AuthResponse session(AppUser user) {
+        return new AuthResponse(user.getName(),
+                jwtService.createToken(user.getName(), user.getTokenVersion()),
+                refreshTokens.issue(user.getName()));
     }
 
     private static String blankToNull(String s) {

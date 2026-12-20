@@ -1,21 +1,58 @@
- import { clearProfile, getToken } from "./session";
+ import { clearProfile, getProfile, getRefreshToken, getToken, saveProfile } from "./session";
 
 const BASE = "/api/rooms";
 
-// Sends a request with the JWT. A 401 means the token is missing or expired: go to login.
-export async function http(method, url, body) {
+// One refresh at a time: parallel 401s share the same refresh call
+let refreshing = null;
+
+async function refreshSession() {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) return false;
+  try {
+    const res = await fetch("/api/auth/refresh", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken }),
+    });
+    if (!res.ok) return false;
+    const data = await res.json();
+    saveProfile(data.name || getProfile(), data.token, data.refreshToken);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function renewSession() {
+  if (!refreshing) {
+    refreshing = refreshSession().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+function send(method, url, body) {
   const headers = {};
   if (body) headers["Content-Type"] = "application/json";
   const token = getToken();
   if (token) headers["Authorization"] = `Bearer ${token}`;
-
-  const res = await fetch(url, {
+  return fetch(url, {
     method,
     headers: Object.keys(headers).length ? headers : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+}
+
+// Sends a request with the JWT. On 401 it renews the session once and retries.
+// If renewing fails too, the player goes back to login.
+export async function http(method, url, body, retried = false) {
+  const res = await send(method, url, body);
 
   if (res.status === 401) {
+    if (!retried && (await renewSession())) {
+      return http(method, url, body, true);
+    }
     clearProfile();
     window.location.href = "/";
     throw new Error("Please log in again");

@@ -14,7 +14,8 @@ import java.util.Date;
 @Service
 public class JwtService {
 
-    private static final long TTL_MS = 24L * 60 * 60 * 1000; // 24 hours
+    // private static final long TTL_MS = 24L * 60 * 60 * 1000; // 24 hours
+        private static final long TTL_MS = 15L * 60 * 1000; // 15 minutes (refresh token gives new ones)
 
     private final SecretKey key;
 
