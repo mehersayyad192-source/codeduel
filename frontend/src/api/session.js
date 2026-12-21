@@ -1,4 +1,4 @@
- // Room-wise player name (sessionStorage, per tab)
+ // Room-wise player name (sessionStorage, per tab, so one room keeps one name per tab)
 const key = (code) => `codeduel-name-${code.toUpperCase()}`;
 
 export function saveName(code, name) {
@@ -9,33 +9,34 @@ export function getName(code) {
   return sessionStorage.getItem(key(code)) || "";
 }
 
-// Profile, access token and refresh token: per tab (sessionStorage)
+// Profile, access token and refresh token: localStorage, so login survives closing the browser.
+// Logout clears them. Refresh token renews the access token silently.
 const PROFILE_KEY = "codeduel-profile";
 const TOKEN_KEY = "codeduel-token";
 const REFRESH_KEY = "codeduel-refresh";
 
 export function saveProfile(name, token, refreshToken) {
-  sessionStorage.setItem(PROFILE_KEY, name);
-  sessionStorage.setItem(TOKEN_KEY, token);
-  if (refreshToken) sessionStorage.setItem(REFRESH_KEY, refreshToken);
+  localStorage.setItem(PROFILE_KEY, name);
+  localStorage.setItem(TOKEN_KEY, token);
+  if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
 }
 
 export function getProfile() {
-  return sessionStorage.getItem(PROFILE_KEY) || "";
+  return localStorage.getItem(PROFILE_KEY) || "";
 }
 
 export function getToken() {
-  return sessionStorage.getItem(TOKEN_KEY) || "";
+  return localStorage.getItem(TOKEN_KEY) || "";
 }
 
 export function getRefreshToken() {
-  return sessionStorage.getItem(REFRESH_KEY) || "";
+  return localStorage.getItem(REFRESH_KEY) || "";
 }
 
 export function clearProfile() {
-  sessionStorage.removeItem(PROFILE_KEY);
-  sessionStorage.removeItem(TOKEN_KEY);
-  sessionStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(PROFILE_KEY);
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
 }
 
 // Level chosen on the Levels or Dashboard page (used by Create room)

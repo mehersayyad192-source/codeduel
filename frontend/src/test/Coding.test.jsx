@@ -11,9 +11,9 @@ const PROBLEMS = [
 
 describe("Coding arena", () => {
   beforeEach(() => {
-    sessionStorage.clear();
-    sessionStorage.setItem("codeduel-profile", "riya");
-    sessionStorage.setItem("codeduel-token", "fake-token");
+    sessionStorage.clear(); localStorage.clear();
+   localStorage.setItem("codeduel-profile", "riya");
+localStorage.setItem("codeduel-token", "fake-token");
     vi.restoreAllMocks();
   });
 

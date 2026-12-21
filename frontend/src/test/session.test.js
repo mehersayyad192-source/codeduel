@@ -3,7 +3,7 @@ import { saveProfile, getProfile, getToken, clearProfile } from "../api/session"
 
 describe("session", () => {
   beforeEach(() => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
   });
 
   it("saves the profile name and token", () => {

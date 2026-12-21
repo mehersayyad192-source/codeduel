@@ -30,10 +30,10 @@ function renderDashboard() {
 
 describe("Dashboard page", () => {
   beforeEach(() => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     vi.restoreAllMocks();
-    sessionStorage.setItem("codeduel-profile", "riya");
-    sessionStorage.setItem("codeduel-token", "fake-token");
+   localStorage.setItem("codeduel-profile", "riya");
+localStorage.setItem("codeduel-token", "fake-token");
   });
 
   it("shows the player name and the win count to the next clear", async () => {
@@ -55,7 +55,7 @@ describe("Dashboard page", () => {
   });
 
   it("sends the player to login when not logged in", () => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     renderDashboard();
     expect(screen.getByText("LOGIN PAGE")).toBeInTheDocument();
   });

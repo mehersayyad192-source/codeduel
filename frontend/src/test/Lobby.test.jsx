@@ -19,13 +19,13 @@ function renderLobby() {
 
 describe("Lobby page", () => {
   beforeEach(() => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     vi.restoreAllMocks();
     vi.spyOn(socket, "subscribeRoom").mockReturnValue(() => {});
   });
 
   it("shows the waiting state to the host", async () => {
-    sessionStorage.setItem("codeduel-profile", "siya");
+   localStorage.setItem("codeduel-profile", "siya");
     sessionStorage.setItem("codeduel-name-ABC123", "siya");
     vi.spyOn(rooms, "getRoom").mockResolvedValue({
       code: "ABC123", status: "WAITING", maxPlayers: 2, players: [{ name: "siya" }],
@@ -37,7 +37,7 @@ describe("Lobby page", () => {
   });
 
   it("shows a join button to a player who is not in the room yet", async () => {
-    sessionStorage.setItem("codeduel-profile", "piu");
+   localStorage.setItem("codeduel-profile", "piu");
     vi.spyOn(rooms, "getRoom").mockResolvedValue({
       code: "ABC123", status: "WAITING", maxPlayers: 2, players: [{ name: "siya" }],
     });
@@ -47,7 +47,7 @@ describe("Lobby page", () => {
   });
 
   it("keeps Start match disabled until two players are in the room", async () => {
-    sessionStorage.setItem("codeduel-profile", "siya");
+   localStorage.setItem("codeduel-profile", "siya");
     sessionStorage.setItem("codeduel-name-ABC123", "siya");
     vi.spyOn(rooms, "getRoom").mockResolvedValue({
       code: "ABC123", status: "WAITING", maxPlayers: 2, players: [{ name: "siya" }],

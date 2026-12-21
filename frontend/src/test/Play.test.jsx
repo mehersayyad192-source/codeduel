@@ -28,7 +28,7 @@ function renderPlay() {
 
 describe("Play page", () => {
   beforeEach(() => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     // Player name for this room (the Play page reads it from sessionStorage)
     sessionStorage.setItem("codeduel-name-ABC123", "riya");
     vi.restoreAllMocks();

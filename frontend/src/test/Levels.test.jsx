@@ -30,10 +30,10 @@ function renderLevels() {
 
 describe("Levels page", () => {
   beforeEach(() => {
-    sessionStorage.clear();
+    sessionStorage.clear(); localStorage.clear();
     vi.restoreAllMocks();
-    sessionStorage.setItem("codeduel-profile", "riya");
-    sessionStorage.setItem("codeduel-token", "fake-token");
+   localStorage.setItem("codeduel-profile", "riya");
+localStorage.setItem("codeduel-token", "fake-token");
   });
 
   it("shows the cleared level and the next level from the backend", async () => {
