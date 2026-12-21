@@ -1,4 +1,5 @@
  import { useEffect, useState } from "react";
+ import PasswordInput from "../components/PasswordInput";
 import { useNavigate } from "react-router-dom";
 
 const API = "/api/auth";
@@ -197,12 +198,10 @@ export default function Forgot() {
               />
 
               <label className="db-label" htmlFor="fnewpw">NEW PASSWORD</label>
-              <input
+                            <PasswordInput
                 id="fnewpw"
-                type="password"
-                className="login-input"
-                autoComplete="new-password"
                 value={newPassword}
+                autoComplete="new-password"
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="At least 6 characters"
                 maxLength={72}

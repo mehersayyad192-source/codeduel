@@ -1805,3 +1805,32 @@ body::after {
   text-align: center;
   font-family: ui-monospace, Consolas, monospace;
 }
+/* ---------- Password field with show/hide toggle ---------- */
+.pw-wrap {
+  position: relative;
+}
+.pw-input {
+  width: 100%;
+  padding-right: 64px;
+}
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: auto;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 211, 238, 0.4);
+  background: rgba(34, 211, 238, 0.08);
+  color: var(--accent2);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+.pw-toggle:hover {
+  background: rgba(34, 211, 238, 0.18);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.35);
+}

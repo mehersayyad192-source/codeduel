@@ -1,4 +1,6 @@
  import { useEffect, useState } from "react";
+import PasswordInput from "../components/PasswordInput";
+
 import { useNavigate } from "react-router-dom";
 import { getProfile, saveProfile } from "../api/session";
 
@@ -188,10 +190,8 @@ export default function Login() {
           {mode !== "verify" && (
             <>
               <label className="db-label" htmlFor="ppass">PASSWORD</label>
-              <input
+                         <PasswordInput
                 id="ppass"
-                type="password"
-                className="login-input"
                 value={password}
                 autoComplete={mode === "register" ? "new-password" : "current-password"}
                 onChange={(e) => setPassword(e.target.value)}
