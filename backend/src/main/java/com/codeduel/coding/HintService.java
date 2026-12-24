@@ -1,4 +1,4 @@
-package com.codeduel.coding;
+ package com.codeduel.coding;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -11,20 +11,20 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
 
-// AI help for coding problems (free tier, Groq, OpenAI-compatible).
+// AI help for coding problems (Google Gemini free tier).
 // Hidden test expected outputs are never sent to the AI.
 @Service
 public class HintService {
 
     private final RestClient client = RestClient.builder()
-            .baseUrl("https://api.groq.com/openai/v1")
+            .baseUrl("https://generativelanguage.googleapis.com/v1beta")
             .build();
 
     private final String apiKey;
     private final String model;
 
-    public HintService(@Value("${groq.api-key:}") String apiKey,
-            @Value("${groq.model:llama-3.1-8b-instant}") String model) {
+    public HintService(@Value("${gemini.api-key:}") String apiKey,
+            @Value("${gemini.model:gemini-2.5-flash}") String model) {
         this.apiKey = apiKey;
         this.model = model;
     }
@@ -47,7 +47,7 @@ public class HintService {
     // Line-by-line explanation of the student's own code
     public String explain(CodingProblem problem, String code, String language, Integer passed, Integer total) {
         String system = "You are a patient programming tutor. Explain the student's code line by line. "
-                + "Format: number each line or small group of lines, then explain what it does in simple English. "
+                + "Number each line or small group of lines, then explain what it does in simple English. "
                 + "Start with a 2-sentence overview of the approach. "
                 + "End with 'What to improve' (up to 3 short points about bugs, edge cases, or complexity). "
                 + "Do not rewrite the whole code. Do not give a full corrected solution. Keep it under 500 words.";
@@ -71,23 +71,26 @@ public class HintService {
         }
         try {
             Map<?, ?> res = client.post()
-                    .uri("/chat/completions")
-                    .header("Authorization", "Bearer " + apiKey)
+                    .uri("/models/{model}:generateContent", model)
+                    .header("x-goog-api-key", apiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(Map.of(
-                            "model", model,
-                            "temperature", 0.3,
-                            "max_tokens", maxTokens,
-                            "messages", List.of(
-                                    Map.of("role", "system", "content", system),
-                                    Map.of("role", "user", "content", user))))
+                            "systemInstruction", Map.of("parts", List.of(Map.of("text", system))),
+                            "contents", List.of(Map.of(
+                                    "role", "user",
+                                    "parts", List.of(Map.of("text", user)))),
+                            "generationConfig", Map.of(
+                                    "temperature", 0.3,
+                                    "maxOutputTokens", maxTokens)))
                     .retrieve()
                     .body(Map.class);
 
-            List<?> choices = (List<?>) res.get("choices");
-            Map<?, ?> first = (Map<?, ?>) choices.get(0);
-            Map<?, ?> message = (Map<?, ?>) first.get("message");
-            return String.valueOf(message.get("content")).trim();
+            List<?> candidates = (List<?>) res.get("candidates");
+            Map<?, ?> first = (Map<?, ?>) candidates.get(0);
+            Map<?, ?> content = (Map<?, ?>) first.get("content");
+            List<?> parts = (List<?>) content.get("parts");
+            Map<?, ?> part = (Map<?, ?>) parts.get(0);
+            return String.valueOf(part.get("text")).trim();
         } catch (RestClientException | ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI is busy. Try again in a moment.");
         }
