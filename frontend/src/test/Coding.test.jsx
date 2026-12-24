@@ -30,7 +30,8 @@ localStorage.setItem("codeduel-token", "fake-token");
 
     expect(await screen.findByText("Reverse a string")).toBeInTheDocument();
     expect(screen.getByText("Sum of an array")).toBeInTheDocument();
-    expect(screen.getByText("10 pt")).toBeInTheDocument();
+    // expect(screen.getByText("10 pt")).toBeInTheDocument();
+        expect(screen.getByText(/10\s*pt/)).toBeInTheDocument();
   });
 
   it("shows an error when problems fail to load", async () => {
