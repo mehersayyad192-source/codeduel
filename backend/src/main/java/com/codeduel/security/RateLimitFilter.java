@@ -54,8 +54,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    private static String kindOf(String path) {
+        private static String kindOf(String path) {
         if (path.startsWith("/api/auth/login") || path.startsWith("/api/auth/register")) return "auth";
+        if (path.matches("/api/coding/problems/[^/]+/(hint|explain)")) return "answer";
         if (path.matches("/api/rooms/[^/]+/answers")) return "answer";
         if (path.equals("/api/rooms")) return "room";
         if (path.startsWith("/api/")) return "api";

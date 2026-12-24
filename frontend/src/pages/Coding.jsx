@@ -2,6 +2,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { getCodingProblem, getCodingProblems, submitCode } from "../api/coding";
 import { getProfile } from "../api/session";
+import ExplainPanel from "../components/ExplainPanel";
 import ErrorBox from "../components/ErrorBox";
 import Spinner from "../components/Spinner";
 
@@ -214,6 +215,7 @@ function Solve({ id }) {
       {busy && <Spinner label="Running your code on hidden tests..." />}
       {error && <ErrorBox message={error} onRetry={() => setError("")} retryLabel="Dismiss" />}
       {result && <SubmitResult result={result} />}
+            <ExplainPanel id={id} code={code} language={language} result={result} />
     </div>
   );
 }

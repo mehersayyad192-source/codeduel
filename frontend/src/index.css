@@ -1894,3 +1894,20 @@ body::after {
     flex-direction: column;
   }
 }
+/* ---------- AI line-by-line explanation ---------- */
+.explain-wrap {
+  margin-top: 18px;
+}
+.explain-box {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(12, 10, 28, 0.7);
+}
+.explain-text {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  font-size: 0.95rem;
+  color: var(--text);
+}
