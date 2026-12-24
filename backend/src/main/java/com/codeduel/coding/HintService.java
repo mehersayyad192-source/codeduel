@@ -1,5 +1,7 @@
- package com.codeduel.coding;
+  package com.codeduel.coding;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -15,6 +17,8 @@ import java.util.Map;
 // Hidden test expected outputs are never sent to the AI.
 @Service
 public class HintService {
+
+    private static final Logger log = LoggerFactory.getLogger(HintService.class);
 
     private final RestClient client = RestClient.builder()
             .baseUrl("https://generativelanguage.googleapis.com/v1beta")
@@ -92,6 +96,7 @@ public class HintService {
             Map<?, ?> part = (Map<?, ?>) parts.get(0);
             return String.valueOf(part.get("text")).trim();
         } catch (RestClientException | ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
+            log.error("Gemini call failed: {}", e.toString());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI is busy. Try again in a moment.");
         }
     }
