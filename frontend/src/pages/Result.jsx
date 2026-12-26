@@ -1,9 +1,10 @@
- import { useEffect, useState } from "react";
+  import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { getReview } from "../api/rooms";
-import { getName } from "../api/session";
+import { getPlayerProgress, getReview } from "../api/rooms";
+import { getCurrentLevel, getName } from "../api/session";
 import { setVoiceOn, speak } from "../voice/speak";
 import { sfx } from "../voice/sfx";
+import LevelUpOverlay from "../components/LevelUpOverlay";
 import ErrorBox from "../components/ErrorBox";
 import Spinner from "../components/Spinner";
 
@@ -38,6 +39,8 @@ export default function Result() {
   const [error, setError] = useState("");
   const [persona, setPersona] = useState("female");
   const [reloadKey, setReloadKey] = useState(0);
+  const [showLevelUp, setShowLevelUp] = useState(false);
+  const [nextLevel, setNextLevel] = useState(0);
 
   // Retry every 2 seconds while the other player is still playing (409)
   useEffect(() => {
@@ -73,6 +76,33 @@ export default function Result() {
     if (data.result.youWon) sfx.win();
     else if (data.result.margin > 0) sfx.lose();
   }, [data]);
+
+  // Level up: only if this match was won AND the level is now cleared.
+  // Shown once per room (sessionStorage flag), and never after level 5.
+  useEffect(() => {
+    if (!data || !data.result.youWon) return;
+    const level = getCurrentLevel();
+    if (level >= 5) return;
+    const flag = `codeduel-leveled-${code}`;
+    if (sessionStorage.getItem(flag)) return;
+
+    let cancelled = false;
+    getPlayerProgress()
+      .then((p) => {
+        const lv = p.levels.find((l) => l.level === level);
+        if (!cancelled && lv && lv.cleared) {
+          sessionStorage.setItem(flag, "1");
+          setNextLevel(level + 1);
+          setShowLevelUp(true);
+        }
+      })
+      .catch(() => {
+        // progress not available: skip the overlay, result still shows
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [data, code]);
 
   if (!name) {
     return (
@@ -116,6 +146,10 @@ export default function Result() {
 
   return (
     <div className="page">
+      {showLevelUp && (
+        <LevelUpOverlay newLevel={nextLevel} onDone={() => navigate("/levels")} />
+      )}
+
       <div className="card wide">
         <h1 className="title">
           {result.youWon ? "You won!" : result.margin === 0 ? "Tie!" : "Close match"}
