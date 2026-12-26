@@ -1,4 +1,4 @@
-  import { useEffect, useState } from "react";
+ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { getPlayerProgress, getReview } from "../api/rooms";
 import { getCurrentLevel, getName } from "../api/session";
@@ -40,6 +40,7 @@ export default function Result() {
   const [persona, setPersona] = useState("female");
   const [reloadKey, setReloadKey] = useState(0);
   const [showLevelUp, setShowLevelUp] = useState(false);
+  const [overlayMode, setOverlayMode] = useState("win");
   const [nextLevel, setNextLevel] = useState(0);
 
   // Retry every 2 seconds while the other player is still playing (409)
@@ -77,31 +78,44 @@ export default function Result() {
     else if (data.result.margin > 0) sfx.lose();
   }, [data]);
 
-  // Level up: only if this match was won AND the level is now cleared.
-  // Shown once per room (sessionStorage flag), and never after level 5.
+  // After the result loads:
+  // - Won and the level is now cleared: level-up overlay (jump).
+  // - Lost (not a tie): motivational overlay, no jump.
+  // Each one shows once per room.
   useEffect(() => {
-    if (!data || !data.result.youWon) return;
+    if (!data) return;
+    const { youWon, margin } = data.result;
     const level = getCurrentLevel();
-    if (level >= 5) return;
-    const flag = `codeduel-leveled-${code}`;
-    if (sessionStorage.getItem(flag)) return;
 
-    let cancelled = false;
-    getPlayerProgress()
-      .then((p) => {
-        const lv = p.levels.find((l) => l.level === level);
-        if (!cancelled && lv && lv.cleared) {
-          sessionStorage.setItem(flag, "1");
-          setNextLevel(level + 1);
-          setShowLevelUp(true);
-        }
-      })
-      .catch(() => {
-        // progress not available: skip the overlay, result still shows
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (youWon) {
+      if (level >= 5) return;
+      const flag = `codeduel-leveled-${code}`;
+      if (sessionStorage.getItem(flag)) return;
+      let cancelled = false;
+      getPlayerProgress()
+        .then((p) => {
+          const lv = p.levels.find((l) => l.level === level);
+          if (!cancelled && lv && lv.cleared) {
+            sessionStorage.setItem(flag, "1");
+            setOverlayMode("win");
+            setNextLevel(level + 1);
+            setShowLevelUp(true);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (margin > 0) {
+      const flag = `codeduel-lost-${code}`;
+      if (sessionStorage.getItem(flag)) return;
+      sessionStorage.setItem(flag, "1");
+      setOverlayMode("lose");
+      setNextLevel(level);
+      setShowLevelUp(true);
+    }
   }, [data, code]);
 
   if (!name) {
@@ -147,7 +161,11 @@ export default function Result() {
   return (
     <div className="page">
       {showLevelUp && (
-        <LevelUpOverlay newLevel={nextLevel} onDone={() => navigate("/levels")} />
+        <LevelUpOverlay
+          mode={overlayMode}
+          newLevel={nextLevel}
+          onDone={() => navigate("/levels")}
+        />
       )}
 
       <div className="card wide">
